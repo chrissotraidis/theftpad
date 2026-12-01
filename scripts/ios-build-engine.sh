@@ -16,7 +16,10 @@ B="$ROOT/build/ios-engine/$PLATFORM"
 [ -f "$P/.complete" ] || "$ROOT/scripts/ios-build-deps.sh" "$PLATFORM"
 VERSION=$(sed -n 's/^TP_VERSION=//p' "$ROOT/scripts/pins.sh")
 
+# Source paths in the binary (the game's error messages, debug information) relative to the checkout.
+PREFIX_MAP="-ffile-prefix-map=$ROOT/build/upstream/reG2=reG2 -ffile-prefix-map=$ROOT=theftpad"
 cmake -S "$ROOT/build/upstream/reG2/port" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_C_FLAGS="$PREFIX_MAP" -DCMAKE_CXX_FLAGS="$PREFIX_MAP" \
     -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$SYSROOT -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=$TP_IOS_DEPLOYMENT_TARGET \
     -DSDL3_DIR="$ROOT/cmake/ios-sdl3" -DTP_IOS_PLATFORM="$PLATFORM" \

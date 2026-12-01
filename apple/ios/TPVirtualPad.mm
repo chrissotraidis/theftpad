@@ -1,12 +1,21 @@
 #import "TPVirtualPad.h"
 
+#import <QuartzCore/QuartzCore.h>
+
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
 
+// A press shorter than this reaches the game as this long: reG2 polls the pads
+// once per step, and a quick tap between two polls would be lost (SunPad's
+// input mixer latches presses for the same reason).
+static const double TPMinimumPressSeconds = 0.10;
+
 @implementation TPVirtualPad {
     SDL_Joystick *_joystick;
+    CFTimeInterval _pressedAt[SDL_GAMEPAD_BUTTON_COUNT];
+    NSUInteger _pressCount[SDL_GAMEPAD_BUTTON_COUNT];
 }
 
 + (instancetype)sharedPad {
@@ -36,8 +45,25 @@
 }
 
 - (void)setButton:(SDL_GamepadButton)button down:(BOOL)down {
-    if (_joystick != nullptr)
-        SDL_SetJoystickVirtualButton(_joystick, button, down);
+    if (_joystick == nullptr || button < 0 || button >= SDL_GAMEPAD_BUTTON_COUNT)
+        return;
+    if (down) {
+        _pressedAt[button] = CACurrentMediaTime();
+        _pressCount[button]++;
+        SDL_SetJoystickVirtualButton(_joystick, button, true);
+        return;
+    }
+    double remaining = TPMinimumPressSeconds - (CACurrentMediaTime() - _pressedAt[button]);
+    if (remaining <= 0.0) {
+        SDL_SetJoystickVirtualButton(_joystick, button, false);
+        return;
+    }
+    // Released later, unless the button was pressed again meanwhile.
+    NSUInteger press = _pressCount[button];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(remaining * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (self->_pressCount[button] == press)
+            SDL_SetJoystickVirtualButton(self->_joystick, button, false);
+    });
 }
 
 - (void)setAxis:(SDL_GamepadAxis)axis value:(float)value {

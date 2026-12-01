@@ -22,6 +22,7 @@ settings:
     LIBRARY_SEARCH_PATHS: ['$(inherited)', '${TP_DEPS}/lib']
     OTHER_LDFLAGS: ['$(inherited)', '-larchive', '-lunshield', '-llzma', '-lz']
     GCC_PREPROCESSOR_DEFINITIONS: ['$(inherited)', 'LIBARCHIVE_STATIC=1']
+    OTHER_CFLAGS: ['$(inherited)', '-ffile-prefix-map=${TP_ROOT}=theftpad']
     LD_RUNPATH_SEARCH_PATHS: ['$(inherited)', '@executable_path/Frameworks']
     DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 targets:

@@ -35,12 +35,14 @@ final class TheftPadUITests: XCTestCase {
     }
 
     /// From the intro to a city with the OK button only, as a player would.
+    /// The Simulator draws OpenGL ES in software, a few frames a second, so
+    /// presses are long and patient.
     private func enterGame() {
         let fire = button("fire")
         XCTAssertTrue(fire.waitForExistence(timeout: 30))
-        for _ in 0..<12 where fire.label != "FIRE" {
-            fire.tap()
-            pause(4)
+        for _ in 0..<40 where fire.label != "FIRE" {
+            fire.press(forDuration: 0.6)
+            pause(5)
         }
         XCTAssertEqual(fire.label, "FIRE", "the game did not start")
     }
