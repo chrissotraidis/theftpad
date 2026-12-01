@@ -113,4 +113,31 @@ final class TheftPadUITests: XCTestCase {
         pause(2)
         snapshot("15-resumed")
     }
+
+    /// The three-dot menu's game-data, log and about actions.
+    func testMenuActions() {
+        let menu = button("TheftPadMenu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 60))
+        pause(5)
+        menu.tap()
+        app.buttons["About TheftPad"].firstMatch.tap()
+        XCTAssertTrue(app.alerts["TheftPad"].waitForExistence(timeout: 15))
+        snapshot("20-about")
+        app.alerts["TheftPad"].buttons["OK"].tap()
+        pause(2)
+        menu.tap()
+        app.buttons["Game Data & Saves"].firstMatch.tap()
+        pause(2)
+        snapshot("21-game-data-menu")
+        app.buttons["Back Up Saves to Files"].firstMatch.tap()
+        let backup = app.alerts.firstMatch
+        XCTAssertTrue(backup.waitForExistence(timeout: 15))
+        snapshot("22-save-backup")
+        backup.buttons["OK"].tap()
+        pause(2)
+        menu.tap()
+        app.buttons["Share Diagnostic Log…"].firstMatch.tap()
+        pause(4)
+        snapshot("23-share-log")
+    }
 }

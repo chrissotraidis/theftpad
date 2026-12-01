@@ -51,6 +51,7 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | In-game touch (walk, fire, weapons) | iPad | Not measurable | each accessibility snapshot takes ~50 s at software-rendered frame rates |
 | Touch only, start to finish: OK through the intro and start menu into Downtown, the movement stick walks the player into the next block, FIRE, JUMP, WPN ▶, the three-dot menu pauses the game (reG2's pause menu behind it), Resume Game closes it | iPhone 17 Pro, iOS 26.5 | Pass | `testTouchControlsPlayTheGame` screenshots |
 | 3D SOUND loads OpenAL Soft | iPhone 17 Pro | Pass | log "3D sound: OpenAL Soft" |
+| Three-dot menu actions: About (version, reG2 revision, data summary), Back Up Saves to Files (dated folder in Files › TheftPad › Save Backups), Share Diagnostic Log (share sheet) | iPhone 17 Pro | Pass | `testMenuActions` |
 
 ## Device builds (2026-12-01)
 
