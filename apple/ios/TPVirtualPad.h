@@ -20,8 +20,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setButton:(SDL_GamepadButton)button down:(BOOL)down;
 /* Sticks: -1..1 with positive Y down, as SDL reports them. Triggers: 0..1. */
 - (void)setAxis:(SDL_GamepadAxis)axis value:(float)value;
-/* A short press, for actions such as pausing. */
-- (void)tapButton:(SDL_GamepadButton)button;
+/* Holds the button until done returns YES (checked 30 times a second) or the
+ * timeout passes: a press the game is sure to read, whatever its frame rate. */
+- (void)holdButton:(SDL_GamepadButton)button until:(BOOL (^)(void))done timeout:(NSTimeInterval)timeout;
 /* Every button up and every axis centered. */
 - (void)releaseAll;
 

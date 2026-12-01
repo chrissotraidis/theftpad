@@ -49,6 +49,8 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | Background (Settings opened) and return: no drawing while away, same process, pause menu open on return | iPhone 17 Pro | Pass | log "iOS: in the background", "iOS: in the foreground" |
 | Import from Files › TheftPad › Import, then the game starts | iPhone 17 Pro | Pass | `testImportFromTheftPadFolder` |
 | In-game touch (walk, fire, weapons) | iPad | Not measurable | each accessibility snapshot takes ~50 s at software-rendered frame rates |
+| Touch only, start to finish: OK through the intro and start menu into Downtown, the movement stick walks the player into the next block, FIRE, JUMP, WPN ▶, the three-dot menu pauses the game (reG2's pause menu behind it), Resume Game closes it | iPhone 17 Pro, iOS 26.5 | Pass | `testTouchControlsPlayTheGame` screenshots |
+| 3D SOUND loads OpenAL Soft | iPhone 17 Pro | Pass | log "3D sound: OpenAL Soft" |
 
 ## Device builds (2026-12-01)
 
@@ -57,6 +59,7 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | `reg2.framework`, `SDL3.framework` for arm64 iOS 16 | Pass (`vtool`) |
 | Unsigned Release app → `dist/TheftPad-0.1.0-unsigned.ipa`, audit | Pass |
 | Development-signed Debug app (team `VKDH2T9UTF`, wildcard profile), `codesign --verify --deep --strict` | Pass |
+| Clean clone → `bootstrap-dependencies.sh`, `ios-build-deps.sh all`, `ios-build-engine.sh device`, `ios-build-app.sh device Release`, `package-ios.sh` | Pass (audited IPA; not byte-identical to another build) |
 | Install and play on the iPad Pro 12.9-inch (M2) | Not run: no device connected |
 
 ## Remaining acceptance checks

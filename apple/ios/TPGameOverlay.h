@@ -28,12 +28,18 @@ NS_ASSUME_NONNULL_BEGIN
 @interface TPGameOverlay : UIView
 
 @property(nonatomic, weak, nullable) id<TPGameOverlayDelegate> delegate;
+/* reG2's reg2_GameState, read when pausing and resuming. */
+@property(nonatomic, assign, nullable) int (*gameStateReader)(void);
 
 - (instancetype)initWithFrame:(CGRect)frame NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 
 /* reG2's REG2_STATE_* flags: which controls show and what they say. */
 - (void)updateForGameState:(int)state;
+
+/* Opens or closes reG2's pause menu in a game in progress, pressing Start
+ * until the game shows the change. */
+- (void)setGamePaused:(BOOL)paused;
 
 /* Every touch control released (interruptions, background). */
 - (void)clearTouchInput;

@@ -19,7 +19,8 @@ The state a later session resumes from. Keep it short and current.
 | Engine | `scripts/ios-build-engine.sh [device\|simulator]` | both built |
 | App | `scripts/ios-build-app.sh [device\|simulator] [Debug\|Release]` | Simulator Debug, device Release (unsigned), device Debug (signed, team `VKDH2T9UTF`) |
 | IPA | `scripts/package-ios.sh` | `dist/TheftPad-0.1.0-unsigned.ipa`, audit passes |
-| Simulator UI tests | `scripts/ios-uitest.sh [test] [simulator]` | `testFirstLaunchScreen`, `testImportFromTheftPadFolder` (iPhone, empty app), `testMenusAndSettings` (iPad, seeded) pass; `testTouchControlsPlayTheGame` reaches the city but cannot act there at Simulator speed |
+| Simulator UI tests | `scripts/ios-uitest.sh [test] [simulator]` | `testFirstLaunchScreen`, `testImportFromTheftPadFolder` (iPhone, empty app), `testMenusAndSettings` (iPad, seeded), `testTouchControlsPlayTheGame` (iPhone, seeded) pass |
+| Clean build | fresh clone, the commands above | passes, audited IPA |
 | macOS reference | reG2's `port/packaging/deps.sh macos` and `build.sh macos` | built universal `reg2.app`, arm64 slice played |
 
 ## Verified
@@ -34,16 +35,16 @@ The state a later session resumes from. Keep it short and current.
 | Import from Files › TheftPad › Import through reG2's installer, then the engine starts | iPhone 17 Pro Simulator | `testImportFromTheftPadFolder`, log |
 | Three-dot menu and Touch Control Settings panel over the running game | Simulator, landscape | `testMenusAndSettings` |
 | OK presses alone start a new game and reach Downtown's first frame | iPad Simulator | log |
+| Touch only: into Downtown, walk, fire, jump, weapons, pause from the menu, resume | iPhone Simulator | `testTouchControlsPlayTheGame` |
 | Native resolution (window pixels), HUD inside the safe area | iPhone Simulator | log, screenshot |
 | Background and return: drawing stops, process survives, game paused | iPhone Simulator | log |
 
 ## Not yet verified
 
-Anything on a physical device; import through the document picker; play in a
-city by touch (walking, firing, driving); missions; saving and loading;
-Residential and Industrial on iOS; physical controllers; backgrounding;
-performance (the Simulator renders OpenGL ES in software, a few frames a
-second, and a city takes minutes to start).
+Anything on a physical device; import through the document picker; driving;
+missions; saving and loading; Residential and Industrial on iOS; physical
+controllers; simultaneous touches; performance (the Simulator renders OpenGL
+ES in software, a few frames a second).
 
 ## Known defects and limits
 
@@ -93,3 +94,5 @@ second, and a city takes minutes to start).
 Install the signed build on the iPad Pro 12.9-inch (M2) and run the acceptance
 list in `docs/TESTING.md`. Without a device: build OpenAL Soft for iOS for
 reG2's 3D sound.
+- **Pausing:** pause and resume hold Start until reG2's pause state changes
+  (`setGamePaused:`), so the press lands at any frame rate.

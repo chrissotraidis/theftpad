@@ -45,7 +45,6 @@ static void TPShowAlert(UIViewController *presenter, NSString *title, NSString *
     TPGameOverlay *_overlay;
     CADisplayLink *_stateLink;
     TPImportPresenter *_importPresenter;
-    int _lastState;
     BOOL _typing;
 }
 
@@ -66,6 +65,7 @@ static void TPShowAlert(UIViewController *presenter, NSString *title, NSString *
     _overlay = [[TPGameOverlay alloc] initWithFrame:_window.bounds];
     _overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _overlay.delegate = self;
+    _overlay.gameStateReader = self.gameState;
     [self keepOverlayInGameView];
 
     _stateLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(followGameState)];
@@ -104,29 +104,20 @@ static void TPShowAlert(UIViewController *presenter, NSString *title, NSString *
         else
             SDL_StopTextInput(_sdlWindow);
     }
-    _lastState = state;
-}
-
-- (BOOL)gameNeedsPause {
-    return (_lastState & REG2_STATE_IN_GAME) && !(_lastState & REG2_STATE_PAUSED);
 }
 
 // Control Center, a call or the app switcher: touches end, and a game in
 // progress pauses. The game stops drawing in the background
-// (port_IosWaitForForeground) and is paused again on return if the press
-// came too late.
+// (port_IosWaitWhileInBackground) and is paused on return if the press came
+// too late.
 - (void)willResignActive {
     [_overlay clearTouchInput];
-    if ([self gameNeedsPause])
-        [[TPVirtualPad sharedPad] tapButton:SDL_GAMEPAD_BUTTON_START];
+    [_overlay setGamePaused:YES];
 }
 
 - (void)didBecomeActive {
     [_overlay refreshControllerVisibility];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if ([self gameNeedsPause])
-            [[TPVirtualPad sharedPad] tapButton:SDL_GAMEPAD_BUTTON_START];
-    });
+    [_overlay setGamePaused:YES];
 }
 
 - (UIViewController *)presenter {

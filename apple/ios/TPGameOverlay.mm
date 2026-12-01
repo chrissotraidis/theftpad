@@ -360,8 +360,19 @@ static CGRect TPSafeArea(UIView *view) {
 - (void)pauseForMenu {
     SDL_Log("TheftPad: three-dot menu opened");
     [self clearTouchInput];
-    if ((_gameState & REG2_STATE_IN_GAME) && !(_gameState & REG2_STATE_PAUSED))
-        [[TPVirtualPad sharedPad] tapButton:SDL_GAMEPAD_BUTTON_START];
+    [self setGamePaused:YES];
+}
+
+- (void)setGamePaused:(BOOL)paused {
+    int (*gameState)(void) = self.gameStateReader;
+    if (gameState == nullptr)
+        return;
+    BOOL (^settled)(void) = ^BOOL {
+        int state = gameState();
+        return !(state & REG2_STATE_IN_GAME) || ((state & REG2_STATE_PAUSED) != 0) == paused;
+    };
+    if (!settled())
+        [[TPVirtualPad sharedPad] holdButton:SDL_GAMEPAD_BUTTON_START until:settled timeout:2.0];
 }
 
 - (NSArray<UIMenuElement *> *)menuElements {
@@ -372,7 +383,7 @@ static CGRect TPSafeArea(UIView *view) {
                                                 image:[UIImage systemImageNamed:@"play.fill"]
                                            identifier:nil handler:^(__kindof UIAction *action) {
             (void)action;
-            [[TPVirtualPad sharedPad] tapButton:SDL_GAMEPAD_BUTTON_START];
+            [weakSelf setGamePaused:NO];
         }]];
     }
     [elements addObject:[UIAction actionWithTitle:@"Touch Control Settings…"

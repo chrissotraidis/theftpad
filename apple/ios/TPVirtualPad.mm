@@ -74,20 +74,24 @@ static const double TPMinimumPressSeconds = 0.10;
     SDL_SetJoystickVirtualAxis(_joystick, axis, (Sint16)std::lround(clamped * SDL_JOYSTICK_AXIS_MAX));
 }
 
-- (void)tapButton:(SDL_GamepadButton)button {
-    [self setButton:button down:YES];
-    // reG2 reads the pads once per logic step (30 a second): held for several steps.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
-        [self setButton:button down:NO];
-    });
-}
-
 - (void)releaseAll {
     for (int button = 0; button < SDL_GAMEPAD_BUTTON_COUNT; button++)
         [self setButton:(SDL_GamepadButton)button down:NO];
     for (int axis = 0; axis < SDL_GAMEPAD_AXIS_COUNT; axis++)
         [self setAxis:(SDL_GamepadAxis)axis value:0.0f];
+}
+
+- (void)holdButton:(SDL_GamepadButton)button until:(BOOL (^)(void))done timeout:(NSTimeInterval)timeout {
+    [self setButton:button down:YES];
+    CFTimeInterval deadline = CACurrentMediaTime() + timeout;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:1.0 / 30.0 repeats:YES block:^(NSTimer *t) {
+        if (done() || CACurrentMediaTime() > deadline) {
+            [t invalidate];
+            [self setButton:button down:NO];
+        }
+    }];
+    // Common modes: the press ends while a menu is tracking touches too.
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
 }
 
 @end
