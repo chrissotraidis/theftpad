@@ -34,6 +34,8 @@ The state a later session resumes from. Keep it short and current.
 | Import from Files › TheftPad › Import through reG2's installer, then the engine starts | iPhone 17 Pro Simulator | `testImportFromTheftPadFolder`, log |
 | Three-dot menu and Touch Control Settings panel over the running game | Simulator, landscape | `testMenusAndSettings` |
 | OK presses alone start a new game and reach Downtown's first frame | iPad Simulator | log |
+| Native resolution (window pixels), HUD inside the safe area | iPhone Simulator | log, screenshot |
+| Background and return: drawing stops, process survives, game paused | iPhone Simulator | log |
 
 ## Not yet verified
 
@@ -79,6 +81,10 @@ second, and a city takes minutes to start).
   reads pads once per step.
 - **HUD on iPhone:** reG2's SAFE AREA margin is at least the screen's safe-area
   inset (patch 0002).
+- **Resolution:** the game resolution is the window's pixel size, as reG2's web
+  build does (patch 0003); SDL's iOS display modes are in points.
+- **Background:** SDL 3.4 sends lifecycle events only to event watchers, so a
+  watch sets a flag and reG2's message loop waits on it (patch 0003).
 - **Screenshots:** the repository keeps only TheftPad's own interface and icon;
   game frames from test runs stay in ignored `build/uitest`.
 

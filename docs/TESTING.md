@@ -45,6 +45,9 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | Three-dot menu opens over the running game | iPad | Pass | `testMenusAndSettings` |
 | Touch Control Settings panel | iPad | Pass | `testMenusAndSettings` |
 | OK presses alone: intro → start menu → new game → Downtown's first frame | iPad | Pass | log: "Retry: a new game", "First game frame presented" |
+| Game resolution is the screen's pixels (2622×1206 on iPhone 17 Pro), edge to edge; HUD inside the safe area | iPhone 17 Pro, iOS 26.5 | Pass | log "Vid_SetMode 9: 2622x1206", screenshot |
+| Background (Settings opened) and return: no drawing while away, same process, pause menu open on return | iPhone 17 Pro | Pass | log "iOS: in the background", "iOS: in the foreground" |
+| Import from Files › TheftPad › Import, then the game starts | iPhone 17 Pro | Pass | `testImportFromTheftPadFolder` |
 | In-game touch (walk, fire, weapons) | iPad | Not measurable | each accessibility snapshot takes ~50 s at software-rendered frame rates |
 
 ## Device builds (2026-12-01)
