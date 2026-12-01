@@ -45,9 +45,11 @@ The state a later session resumes from. Keep it short and current.
 ## Not yet verified
 
 Anything on a physical device; import through the document picker; a mission
-completed and failed, respect and wanted levels; church saves; radio heard in
-a car; physical controllers; simultaneous touches; performance (the Simulator
-renders OpenGL ES in software, a few frames a second).
+completed and failed, respect and wanted levels (an attempt with the
+get_all_weapons debug setting gave no weapon); church saves; sound heard on a
+device (the radio's station streams switch with the car, by `lsof`); physical
+controllers; simultaneous touches; performance (the Simulator renders OpenGL
+ES in software, a few frames a second).
 
 ## Known defects and limits
 

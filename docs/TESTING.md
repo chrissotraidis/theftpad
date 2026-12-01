@@ -56,6 +56,7 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | Driving by touch: ENTER into a parked car, EXIT/H-BRAKE/GAS/BRAKE take over, full GAS drives several blocks, steering, BRAKE, H-BRAKE, EXIT back on foot with the driving controls hidden | iPhone 17 Pro | Pass | `testDrivingByTouch` |
 | Saving by touch: PAUSE, QUIT GAME tapped on the screen (menu items take taps), SAVE AND QUIT with AUTOSAVE on | iPhone 17 Pro | Pass | `testSaveAndQuitByTouch`, `player/plyslot0_auto_downtown.svg`, log "Autosave: save and quit" |
 | Loading by touch after a relaunch: PLAY, LOAD GAME, the Downtown autosave, back in the city | iPhone 17 Pro | Pass | `testLoadSavedGameByTouch` |
+| Music and radio: on foot in Residential the game streams `GTAudio/12.wav`; in the car it switches to the station `GTAudio/3.wav`, and back on foot to `12.wav` | iPhone 17 Pro | Pass (files opened; not listened to) | `lsof` on the app process during `testDrivingByTouch` |
 
 ## Device builds (2026-12-01)
 
