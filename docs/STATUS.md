@@ -36,15 +36,18 @@ The state a later session resumes from. Keep it short and current.
 | Three-dot menu and Touch Control Settings panel over the running game | Simulator, landscape | `testMenusAndSettings` |
 | OK presses alone start a new game and reach Downtown's first frame | iPad Simulator | log |
 | Touch only: into Downtown, walk, fire, jump, weapons, pause from the menu, resume | iPhone Simulator | `testTouchControlsPlayTheGame` |
+| All three districts load and play | iPhone Simulator | `sim-play-city.sh`, log, screenshots |
+| Driving by touch, context controls switching | iPhone Simulator | `testDrivingByTouch` |
+| Save (AUTOSAVE's SAVE AND QUIT) and load after relaunch, by touch | iPhone Simulator | `testSaveAndQuitByTouch`, `testLoadSavedGameByTouch` |
 | Native resolution (window pixels), HUD inside the safe area | iPhone Simulator | log, screenshot |
 | Background and return: drawing stops, process survives, game paused | iPhone Simulator | log |
 
 ## Not yet verified
 
-Anything on a physical device; import through the document picker; driving;
-missions; saving and loading; Residential and Industrial on iOS; physical
-controllers; simultaneous touches; performance (the Simulator renders OpenGL
-ES in software, a few frames a second).
+Anything on a physical device; import through the document picker; a mission
+completed and failed, respect and wanted levels; church saves; radio heard in
+a car; physical controllers; simultaneous touches; performance (the Simulator
+renders OpenGL ES in software, a few frames a second).
 
 ## Known defects and limits
 

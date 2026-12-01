@@ -52,6 +52,10 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | Touch only, start to finish: OK through the intro and start menu into Downtown, the movement stick walks the player into the next block, FIRE, JUMP, WPN ▶, the three-dot menu pauses the game (reG2's pause menu behind it), Resume Game closes it | iPhone 17 Pro, iOS 26.5 | Pass | `testTouchControlsPlayTheGame` screenshots |
 | 3D SOUND loads OpenAL Soft | iPhone 17 Pro | Pass | log "3D sound: OpenAL Soft" |
 | Three-dot menu actions: About (version, reG2 revision, data summary), Back Up Saves to Files (dated folder in Files › TheftPad › Save Backups), Share Diagnostic Log (share sheet) | iPhone 17 Pro | Pass | `testMenuActions` |
+| Residential (ste) and Industrial (bil) load and play, with their arrival messages | iPhone 17 Pro | Pass | `scripts/sim-play-city.sh ste\|bil`, log "First game frame presented", screenshots |
+| Driving by touch: ENTER into a parked car, EXIT/H-BRAKE/GAS/BRAKE take over, full GAS drives several blocks, steering, BRAKE, H-BRAKE, EXIT back on foot with the driving controls hidden | iPhone 17 Pro | Pass | `testDrivingByTouch` |
+| Saving by touch: PAUSE, QUIT GAME tapped on the screen (menu items take taps), SAVE AND QUIT with AUTOSAVE on | iPhone 17 Pro | Pass | `testSaveAndQuitByTouch`, `player/plyslot0_auto_downtown.svg`, log "Autosave: save and quit" |
+| Loading by touch after a relaunch: PLAY, LOAD GAME, the Downtown autosave, back in the city | iPhone 17 Pro | Pass | `testLoadSavedGameByTouch` |
 
 ## Device builds (2026-12-01)
 

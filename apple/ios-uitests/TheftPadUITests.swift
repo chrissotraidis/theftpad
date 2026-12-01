@@ -191,4 +191,37 @@ final class TheftPadUITests: XCTestCase {
         XCTAssertFalse(gas.isHittable, "GAS still shows on foot")
         snapshot("35-on-foot-again")
     }
+
+    /// Saving with reG2's AUTOSAVE on: PAUSE, then QUIT GAME tapped on the screen, then SAVE AND QUIT.
+    func testSaveAndQuitByTouch() {
+        enterGame()
+        pause(6)
+        button("pause").press(forDuration: 0.6)
+        pause(3)
+        snapshot("40-paused")
+        // QUIT GAME, the pause menu's last line, tapped where reG2 draws it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.40, dy: 0.59)).tap()
+        pause(3)
+        snapshot("41-quit-choices")
+        button("fire").press(forDuration: 0.6)
+        pause(8)
+        snapshot("42-after-save-and-quit")
+        XCTAssertTrue(waitForLabel(button("fire"), "OK", timeout: 30), "the game did not return to the start menu")
+    }
+
+    /// After testSaveAndQuitByTouch: OK through PLAY, LOAD GAME (selected when a save exists) and the city's
+    /// autosave, back into the game.
+    func testLoadSavedGameByTouch() {
+        let fire = button("fire")
+        XCTAssertTrue(fire.waitForExistence(timeout: 30))
+        for step in 0..<5 {
+            fire.press(forDuration: 0.6)
+            pause(5)
+            snapshot("5\(step)-frontend")
+            if fire.label == "FIRE" {
+                break
+            }
+        }
+        XCTAssertEqual(fire.label, "FIRE", "the saved game did not load")
+    }
 }

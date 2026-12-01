@@ -50,12 +50,14 @@ Verified in the iOS Simulator (iPad Pro 13-inch, iOS 27.2, and iPhone 17 Pro,
 iOS 26.5): the import from Files, the engine loading with your data, the
 intro with sound, the game at the screen's native resolution with the HUD
 inside the safe area, and, with the touch controls alone, the way from the
-intro into Downtown, walking, firing, jumping, cycling weapons, and pausing
-and resuming from the three-dot menu. Leaving for another app and coming back
-stops and resumes drawing and pauses the game. The Simulator draws OpenGL ES
-in software, a few frames a second, so driving, missions, saving and
-performance still need a physical iPhone or iPad. See
-[the testing ledger](docs/TESTING.md).
+intro into Downtown, walking, firing, jumping, cycling weapons, getting into a
+car and driving it with GAS, BRAKE and steering, saving with SAVE AND QUIT and
+loading that save after a relaunch, and pausing and resuming from the
+three-dot menu. Residential and Industrial load too. Leaving for another app
+and coming back stops and resumes drawing and pauses the game. The Simulator
+draws OpenGL ES in software, a few frames a second, so missions, controllers,
+simultaneous touches and performance still need a physical iPhone or iPad.
+See [the testing ledger](docs/TESTING.md).
 
 ## Build from source
 
