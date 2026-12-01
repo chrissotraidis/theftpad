@@ -570,12 +570,13 @@ static CGRect TPSafeArea(UIView *view) {
         return;
     BOOL contextChanged = (state & (REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND)) !=
                           (_gameState & (REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND));
-    _gameState = state;
-    if (contextChanged) {
-        [UIView animateWithDuration:0.15 animations:^{
-            [self applyContextForState:state];
-        }];
+    if (!contextChanged) {
+        _gameState = state;
+        return;
     }
+    [UIView animateWithDuration:0.15 animations:^{
+        [self applyContextForState:state];
+    }];
 }
 
 /* Labels follow what the buttons do in reG2: menu keys in the start menu,
