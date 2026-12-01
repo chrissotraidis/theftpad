@@ -16,9 +16,10 @@ The state a later session resumes from. Keep it short and current.
 |---|---|---|
 | Upstream and sources | `scripts/bootstrap-dependencies.sh` | works |
 | iOS libraries | `scripts/ios-build-deps.sh [device\|simulator]` | Simulator built; device pending |
-| Engine | `scripts/ios-build-engine.sh [device\|simulator]` | Simulator built |
-| App | `scripts/ios-build-app.sh [device\|simulator] [Debug\|Release]` | Simulator Debug built |
-| Simulator UI tests | `scripts/ios-uitest.sh [test]` | menus test passes |
+| Engine | `scripts/ios-build-engine.sh [device\|simulator]` | both built |
+| App | `scripts/ios-build-app.sh [device\|simulator] [Debug\|Release]` | Simulator Debug, device Release (unsigned), device Debug (signed, team `VKDH2T9UTF`) |
+| IPA | `scripts/package-ios.sh` | `dist/TheftPad-0.1.0-unsigned.ipa`, audit passes |
+| Simulator UI tests | `scripts/ios-uitest.sh [test] [simulator]` | `testFirstLaunchScreen`, `testImportFromTheftPadFolder` (iPhone, empty app), `testMenusAndSettings` (iPad, seeded) pass; `testTouchControlsPlayTheGame` reaches the city but cannot act there at Simulator speed |
 | macOS reference | reG2's `port/packaging/deps.sh macos` and `build.sh macos` | built universal `reg2.app`, arm64 slice played |
 
 ## Verified
@@ -29,21 +30,26 @@ The state a later session resumes from. Keep it short and current.
 | Engine loads in the app, enters the game folder, finds complete data (22/22 music) | iPad Pro 13-inch (M5) Simulator, iOS 27.2 | `TheftPad.log` |
 | OpenGL ES 3.0 on SDL's view framebuffer, frames on screen | Simulator | `GTA2GL_CAPTURE` read-back, XCUITest screenshots |
 | Intro movie with sound (CoreAudio) | Simulator | log, screenshots |
-| First-launch import screen | Simulator (portrait) | screenshot |
+| First-launch import screen, iPhone landscape layout | iPhone 17 Pro Simulator, iOS 26.5 | `testFirstLaunchScreen` |
+| Import from Files › TheftPad › Import through reG2's installer, then the engine starts | iPhone 17 Pro Simulator | `testImportFromTheftPadFolder`, log |
 | Three-dot menu and Touch Control Settings panel over the running game | Simulator, landscape | `testMenusAndSettings` |
+| OK presses alone start a new game and reach Downtown's first frame | iPad Simulator | log |
 
 ## Not yet verified
 
-Physical device anything; import through the picker; entering a city by touch;
-driving; missions; saving and loading; all three cities on iOS; physical
-controllers; backgrounding; performance on hardware (the Simulator renders
-OpenGL ES in software and is far too slow to judge).
+Anything on a physical device; import through the document picker; play in a
+city by touch (walking, firing, driving); missions; saving and loading;
+Residential and Industrial on iOS; physical controllers; backgrounding;
+performance (the Simulator renders OpenGL ES in software, a few frames a
+second, and a city takes minutes to start).
 
 ## Known defects and limits
 
 - reG2's `deps.sh macos` ends with `lipo -verify_arch` taking two files, which
   this Xcode's `lipo` rejects (upstream, harmless: the libraries are built).
 - No OpenAL Soft on iOS yet: 2D sound only, reG2's 3D SOUND option has no effect.
+- Reimporting or removing data from the three-dot menu closes the app (the engine
+  is loaded once from the game folder).
 - The development Mac is a MacBook Air M2 (24 GB), not Excalibur; no physical
   iPad was visible to `devicectl`.
 
@@ -69,8 +75,15 @@ OpenGL ES in software and is far too slow to judge).
 - **Overlay placement:** inside SDL's root view controller's view (re-parented
   when SDL swaps in its GL view); outside a view controller UIKit does not
   present the button's menu.
+- **Short presses:** a touch press reaches reG2 for at least 100 ms, since reG2
+  reads pads once per step.
+- **HUD on iPhone:** reG2's SAFE AREA margin is at least the screen's safe-area
+  inset (patch 0002).
+- **Screenshots:** the repository keeps only TheftPad's own interface and icon;
+  game frames from test runs stay in ignored `build/uitest`.
 
 ## Next objective
 
-Enter a city through the touch controls in the Simulator
-(`testTouchControlsPlayTheGame`), then build for device and package.
+Install the signed build on the iPad Pro 12.9-inch (M2) and run the acceptance
+list in `docs/TESTING.md`. Without a device: build OpenAL Soft for iOS for
+reG2's 3D sound.

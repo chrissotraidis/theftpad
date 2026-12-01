@@ -53,6 +53,30 @@ final class TheftPadUITests: XCTestCase {
         center.press(forDuration: 0.05, thenDragTo: edge, withVelocity: .fast, thenHoldForDuration: seconds)
     }
 
+    /// On a Simulator without game data: the import screen TheftPad shows first.
+    func testFirstLaunchScreen() {
+        let choose = app.buttons["Choose GTA2 Folder or File…"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Import from TheftPad Folder"].exists)
+        snapshot("00-first-launch")
+        app.buttons["Import from TheftPad Folder"].tap()
+        pause(2)
+        snapshot("00-first-launch-empty-import-folder")
+    }
+
+    /// On a Simulator without game data, with a GTA2 folder in Files › TheftPad › Import
+    /// (scripts/prepare-game-data.sh): the import runs and the game starts.
+    func testImportFromTheftPadFolder() {
+        let folderImport = app.buttons["Import from TheftPad Folder"]
+        XCTAssertTrue(folderImport.waitForExistence(timeout: 20))
+        folderImport.tap()
+        pause(3)
+        snapshot("05-importing")
+        XCTAssertTrue(button("TheftPadMenu").waitForExistence(timeout: 300), "the game did not start after the import")
+        pause(5)
+        snapshot("06-game-started")
+    }
+
     func testMenusAndSettings() {
         pause(30)
         snapshot("01-frontend")

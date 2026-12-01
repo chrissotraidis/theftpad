@@ -81,6 +81,7 @@ static NSArray<UTType *> *TPImportTypes(void) {
 #pragma mark - First launch
 
 @implementation TPImportViewController {
+    UIScrollView *_scroll;
     UILabel *_statusLabel;
     UIProgressView *_progressView;
     UIButton *_chooseButton;
@@ -121,15 +122,19 @@ static NSArray<UTType *> *TPImportTypes(void) {
 
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"LaunchMark"]];
     icon.contentMode = UIViewContentModeScaleAspectFit;
-    icon.layer.cornerRadius = 22.0;
+    // Smaller on a short screen (an iPhone in landscape), so the buttons stay in view.
+    BOOL compact = self.traitCollection.verticalSizeClass == UIUserInterfaceSizeClassCompact ||
+                   UIScreen.mainScreen.bounds.size.height < 500.0;
+    CGFloat iconSide = compact ? 56.0 : 96.0;
+    icon.layer.cornerRadius = iconSide * 0.23;
     icon.layer.masksToBounds = YES;
-    [icon.widthAnchor constraintEqualToConstant:96.0].active = YES;
-    [icon.heightAnchor constraintEqualToConstant:96.0].active = YES;
+    [icon.widthAnchor constraintEqualToConstant:iconSide].active = YES;
+    [icon.heightAnchor constraintEqualToConstant:iconSide].active = YES;
 
     UILabel *title = [UILabel new];
     title.text = @"TheftPad";
     title.textColor = UIColor.whiteColor;
-    title.font = [UIFont systemFontOfSize:34.0 weight:UIFontWeightHeavy];
+    title.font = [UIFont systemFontOfSize:compact ? 26.0 : 34.0 weight:UIFontWeightHeavy];
 
     UILabel *body = [UILabel new];
     body.numberOfLines = 0;
@@ -182,20 +187,30 @@ static NSArray<UTType *> *TPImportTypes(void) {
 
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    _scroll = scroll;
     [self.view addSubview:scroll];
     [scroll addSubview:stack];
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    UILayoutGuide *content = scroll.contentLayoutGuide;
+    UILayoutGuide *frame = scroll.frameLayoutGuide;
+    // Centered when it fits; on a short screen (an iPhone in landscape) the
+    // content keeps its height and scrolls.
+    NSLayoutConstraint *fitHeight = [content.heightAnchor constraintEqualToAnchor:frame.heightAnchor];
+    fitHeight.priority = UILayoutPriorityDefaultLow;
     [NSLayoutConstraint activateConstraints:@[
         [scroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor],
         [scroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor],
         [scroll.topAnchor constraintEqualToAnchor:safe.topAnchor],
         [scroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
-        [stack.topAnchor constraintGreaterThanOrEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24.0],
-        [stack.bottomAnchor constraintLessThanOrEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24.0],
-        [stack.centerXAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.centerXAnchor],
-        [stack.centerYAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.centerYAnchor],
+        [content.widthAnchor constraintEqualToAnchor:frame.widthAnchor],
+        [content.heightAnchor constraintGreaterThanOrEqualToAnchor:frame.heightAnchor],
+        fitHeight,
+        [stack.topAnchor constraintGreaterThanOrEqualToAnchor:content.topAnchor constant:24.0],
+        [stack.bottomAnchor constraintLessThanOrEqualToAnchor:content.bottomAnchor constant:-24.0],
+        [stack.centerXAnchor constraintEqualToAnchor:content.centerXAnchor],
+        [stack.centerYAnchor constraintEqualToAnchor:content.centerYAnchor],
         [stack.widthAnchor constraintLessThanOrEqualToConstant:560.0],
-        [stack.widthAnchor constraintLessThanOrEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-48.0],
+        [stack.widthAnchor constraintLessThanOrEqualToAnchor:frame.widthAnchor constant:-48.0],
         [_chooseButton.widthAnchor constraintEqualToConstant:320.0],
         [_folderButton.widthAnchor constraintEqualToConstant:320.0],
         [_progressView.widthAnchor constraintEqualToConstant:320.0],
@@ -204,9 +219,10 @@ static NSArray<UTType *> *TPImportTypes(void) {
         [legal.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
         [_statusLabel.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
     ]];
-    NSLayoutConstraint *height = [stack.heightAnchor constraintLessThanOrEqualToAnchor:scroll.frameLayoutGuide.heightAnchor];
-    height.priority = UILayoutPriorityDefaultLow;
-    height.active = YES;
+    // As wide as allowed: the labels wrap at that width.
+    NSLayoutConstraint *wide = [stack.widthAnchor constraintEqualToConstant:560.0];
+    wide.priority = UILayoutPriorityDefaultHigh;
+    wide.active = YES;
 }
 
 - (UIButton *)actionButton:(NSString *)title primary:(BOOL)primary action:(SEL)action {
@@ -230,11 +246,17 @@ static NSArray<UTType *> *TPImportTypes(void) {
 - (void)importFolder {
     NSURL *candidate = [TPGameData importCandidate];
     if (candidate == nil) {
-        _statusLabel.text = @"The TheftPad › Import folder in Files is empty. Copy your GTA2 folder (or a .zip of it) "
-                            @"there first.";
+        [self showStatus:@"The TheftPad › Import folder in Files is empty. Copy your GTA2 folder (or a .zip of it) "
+                         @"there first."];
         return;
     }
     [self importFrom:candidate];
+}
+
+- (void)showStatus:(NSString *)status {
+    _statusLabel.text = status;
+    [self.view layoutIfNeeded];
+    [_scroll scrollRectToVisible:[_scroll convertRect:_statusLabel.bounds fromView:_statusLabel] animated:YES];
 }
 
 - (void)importFrom:(NSURL *)source {
@@ -255,7 +277,7 @@ static NSArray<UTType *> *TPImportTypes(void) {
         _installed = YES;
         return;
     }
-    _statusLabel.text = error.length ? error : @"";
+    [self showStatus:error.length ? error : @""];
 }
 
 @end
