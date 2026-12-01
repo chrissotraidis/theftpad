@@ -1,0 +1,90 @@
+import XCTest
+
+/// Drives TheftPad in the Simulator through its real touch controls: the
+/// overlay's buttons and sticks feed reG2's gamepad input exactly as on a
+/// device. Screenshots are kept as attachments in the result bundle
+/// (scripts/ios-uitest.sh exports them). GTA2 data must already be installed
+/// in the app container (scripts/sim-seed-game-data.sh).
+final class TheftPadUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+        app = XCUIApplication()
+        // TEST_RUNNER_GTA2* variables given to xcodebuild reach the app.
+        for (key, value) in ProcessInfo.processInfo.environment where key.hasPrefix("GTA2") {
+            app.launchEnvironment[key] = value
+        }
+        app.launch()
+    }
+
+    private func snapshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func button(_ identifier: String) -> XCUIElement {
+        app.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    private func pause(_ seconds: TimeInterval) {
+        Thread.sleep(forTimeInterval: seconds)
+    }
+
+    /// From the intro to a city with the OK button only, as a player would.
+    private func enterGame() {
+        let fire = button("fire")
+        XCTAssertTrue(fire.waitForExistence(timeout: 30))
+        for _ in 0..<12 where fire.label != "FIRE" {
+            fire.tap()
+            pause(4)
+        }
+        XCTAssertEqual(fire.label, "FIRE", "the game did not start")
+    }
+
+    private func hold(_ element: XCUIElement, towards offset: CGVector, seconds: TimeInterval) {
+        let center = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let edge = element.coordinate(withNormalizedOffset: offset)
+        center.press(forDuration: 0.05, thenDragTo: edge, withVelocity: .fast, thenHoldForDuration: seconds)
+    }
+
+    func testMenusAndSettings() {
+        pause(30)
+        snapshot("01-frontend")
+        let menu = button("TheftPadMenu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        pause(12)
+        snapshot("02-three-dot-menu")
+        let settings = app.buttons["Touch Control Settings…"].firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 15))
+        settings.tap()
+        pause(3)
+        snapshot("03-touch-settings")
+        app.buttons["Close touch control settings"].firstMatch.tap()
+    }
+
+    func testTouchControlsPlayTheGame() {
+        enterGame()
+        pause(6)
+        snapshot("10-in-game")
+        hold(app.otherElements["move"], towards: CGVector(dx: 0.5, dy: 0.0), seconds: 4)
+        snapshot("11-after-walking")
+        button("fire").press(forDuration: 1.5)
+        snapshot("12-after-firing")
+        button("jump").tap()
+        pause(1)
+        button("next").tap()
+        pause(1)
+        snapshot("13-weapon-cycled")
+        button("TheftPadMenu").tap()
+        pause(2)
+        snapshot("14-menu-pauses-game")
+        app.buttons["Resume Game"].firstMatch.tap()
+        pause(2)
+        snapshot("15-resumed")
+    }
+}

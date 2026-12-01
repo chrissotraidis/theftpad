@@ -1,0 +1,1104 @@
+#import "TPGameOverlay.h"
+
+#import "TPSettings.h"
+#import "TPVirtualPad.h"
+
+#import <GameController/GameController.h>
+#import <QuartzCore/QuartzCore.h>
+
+#include "ios_host.h"
+
+#include <SDL3/SDL_log.h>
+
+#include <algorithm>
+#include <cmath>
+
+// The control set: SunPad's sticks, buttons and pressure trigger, each bound to
+// the SDL gamepad input reG2 reads for that GTA2 action (compat/src/pad.cpp's
+// default pad bindings).
+typedef NS_ENUM(NSInteger, TPControlKind) {
+    TPControlKindStick,
+    TPControlKindButton,
+    TPControlKindTrigger,
+};
+
+typedef NS_OPTIONS(NSUInteger, TPControlContext) {
+    TPContextFrontend = 1 << 0,
+    TPContextOnFoot = 1 << 1,
+    TPContextDriving = 1 << 2,
+    TPContextAlways = TPContextFrontend | TPContextOnFoot | TPContextDriving,
+    TPContextGame = TPContextOnFoot | TPContextDriving,
+};
+
+static CGFloat const TPTriggerDetentEnter = 0.75;
+static CGFloat const TPTriggerDetentExit = 0.70;
+static CGFloat const TPTriggerAnalogMinimum = 0.25;
+static CGFloat const TPTriggerAnalogMaximum = 0.89;
+
+static CGRect TPFrameAtNormalizedCenter(CGRect safe, CGFloat x, CGFloat y, CGFloat width, CGFloat height) {
+    return CGRectMake(CGRectGetMinX(safe) + x * safe.size.width - width * 0.5,
+                      CGRectGetMinY(safe) + y * safe.size.height - height * 0.5, width, height);
+}
+
+static CGRect TPSafeArea(UIView *view) {
+    return UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets);
+}
+
+#pragma mark - Stick (SunPadStickView)
+
+@interface TPStickView : UIView
+@property(nonatomic, copy) void (^valueChanged)(float x, float y);
+- (void)applyBaseColor:(UIColor *)baseColor thumbColor:(UIColor *)thumbColor;
+- (void)reset;
+@end
+
+@implementation TPStickView {
+    UIView *_thumb;
+    float _valueX, _valueY;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.multipleTouchEnabled = NO;
+        self.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
+        self.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.34].CGColor;
+        self.layer.borderWidth = 2.0;
+        _thumb = [[UIView alloc] initWithFrame:CGRectZero];
+        _thumb.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.32];
+        _thumb.userInteractionEnabled = NO;
+        [self addSubview:_thumb];
+    }
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat side = std::min(self.bounds.size.width, self.bounds.size.height);
+    self.layer.cornerRadius = side * 0.5;
+    CGFloat thumbDiameter = side * 0.42;
+    _thumb.bounds = CGRectMake(0, 0, thumbDiameter, thumbDiameter);
+    _thumb.layer.cornerRadius = thumbDiameter * 0.5;
+    [self updateThumbCenter];
+}
+
+- (void)updateThumbCenter {
+    CGFloat half = self.bounds.size.width * 0.5;
+    CGFloat maxTravel = half - _thumb.bounds.size.width * 0.5 - 3.0;
+    _thumb.center = CGPointMake(half + _valueX * maxTravel, half + _valueY * maxTravel);
+}
+
+- (void)applyBaseColor:(UIColor *)baseColor thumbColor:(UIColor *)thumbColor {
+    self.backgroundColor = baseColor;
+    _thumb.backgroundColor = thumbColor;
+}
+
+- (void)reset {
+    _valueX = _valueY = 0.0f;
+    [self updateThumbCenter];
+    if (self.valueChanged)
+        self.valueChanged(0.0f, 0.0f);
+}
+
+- (void)handleTouch:(UITouch *)touch {
+    CGPoint p = [touch locationInView:self];
+    CGPoint center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+    CGFloat radius = std::max<CGFloat>(1.0, std::min(self.bounds.size.width, self.bounds.size.height) * 0.5);
+    CGFloat dx = (p.x - center.x) / radius;
+    CGFloat dy = (p.y - center.y) / radius;
+    CGFloat length = hypot(dx, dy);
+    if (length > 1.0) {
+        dx /= length;
+        dy /= length;
+    }
+    // SDL's sticks: positive Y is down, as in UIKit.
+    _valueX = (float)dx;
+    _valueY = (float)dy;
+    [self updateThumbCenter];
+    if (self.valueChanged)
+        self.valueChanged(_valueX, _valueY);
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self handleTouch:touches.anyObject];
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self handleTouch:touches.anyObject];
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self reset];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    [self reset];
+}
+
+@end
+
+#pragma mark - Buttons (SunPadGameButton, SunPadTriggerButton)
+
+@interface TPGameButton : UIButton
+@property(nonatomic, assign) SDL_GamepadButton gamepadButton;
+@property(nonatomic, assign) SDL_GamepadAxis triggerAxis; // SDL_GAMEPAD_AXIS_INVALID for a plain button
+@property(nonatomic, assign) TPControlContext contexts;
+@end
+
+@implementation TPGameButton
+@end
+
+/* GAS: SunPad's horizontal pressure slider for analog R, here reG2's analog
+ * accelerator (the right trigger). */
+@interface TPTriggerButton : TPGameButton
+@property(nonatomic, copy) void (^pressureChanged)(float pressure);
+- (void)resetState;
+@end
+
+@implementation TPTriggerButton {
+    CAShapeLayer *_fillLayer;
+    CAShapeLayer *_detentLayer;
+    UIImpactFeedbackGenerator *_detentFeedback;
+    CGFloat _pressure;
+    BOOL _fullPress;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        _fillLayer = [CAShapeLayer layer];
+        _fillLayer.fillColor = [UIColor colorWithRed:0.10 green:0.67 blue:0.92 alpha:0.72].CGColor;
+        [self.layer insertSublayer:_fillLayer atIndex:0];
+        _detentLayer = [CAShapeLayer layer];
+        _detentLayer.fillColor = UIColor.clearColor.CGColor;
+        _detentLayer.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.48].CGColor;
+        _detentLayer.lineWidth = 1.5;
+        [self.layer insertSublayer:_detentLayer above:_fillLayer];
+        self.layer.masksToBounds = YES;
+        self.accessibilityHint = @"Touch farther right to accelerate harder. The final section is full throttle.";
+    }
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    _fillLayer.frame = self.bounds;
+    _detentLayer.frame = self.bounds;
+    CGFloat width = CGRectGetWidth(self.bounds);
+    CGFloat height = CGRectGetHeight(self.bounds);
+    CGFloat x = width * TPTriggerDetentEnter;
+    CGFloat slant = MIN(7.0, height * 0.14);
+    UIBezierPath *path = [UIBezierPath bezierPath];
+    [path moveToPoint:CGPointMake(x - slant, 0.0)];
+    [path addLineToPoint:CGPointMake(x + slant, height)];
+    _detentLayer.path = path.CGPath;
+    [self updateFill];
+}
+
+- (void)updateFill {
+    CGFloat width = CGRectGetWidth(self.bounds);
+    CGFloat height = CGRectGetHeight(self.bounds);
+    UIBezierPath *path = [UIBezierPath bezierPath];
+    if (_pressure >= 1.0) {
+        path = [UIBezierPath bezierPathWithRect:self.bounds];
+    } else if (_pressure > 0.0 && width > 0.0) {
+        CGFloat x = width * _pressure;
+        CGFloat slant = MIN(10.0, height * 0.18);
+        [path moveToPoint:CGPointZero];
+        [path addLineToPoint:CGPointMake(MAX(0.0, x - slant), 0.0)];
+        [path addLineToPoint:CGPointMake(MIN(width, x + slant), height)];
+        [path addLineToPoint:CGPointMake(0.0, height)];
+        [path closePath];
+    }
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    _fillLayer.path = path.CGPath;
+    _fillLayer.fillColor = (_fullPress ? [UIColor colorWithRed:0.08 green:0.76 blue:1.0 alpha:0.88]
+                                       : [UIColor colorWithRed:0.10 green:0.67 blue:0.92 alpha:0.72]).CGColor;
+    [CATransaction commit];
+    self.accessibilityValue = _fullPress ? @"Full throttle"
+        : [NSString stringWithFormat:@"%ld percent", (long)std::lround(_pressure * 100.0)];
+}
+
+- (void)updateFromTouch:(UITouch *)touch {
+    CGFloat width = MAX(1.0, CGRectGetWidth(self.bounds));
+    CGFloat position = std::clamp<CGFloat>([touch locationInView:self].x / width, 0.0, 1.0);
+    BOOL wasFull = _fullPress;
+    _fullPress = wasFull ? position >= TPTriggerDetentExit : position >= TPTriggerDetentEnter;
+    CGFloat analogRange = TPTriggerAnalogMaximum - TPTriggerAnalogMinimum;
+    _pressure = _fullPress ? 1.0
+        : MIN(TPTriggerAnalogMaximum, TPTriggerAnalogMinimum + (position / TPTriggerDetentEnter) * analogRange);
+    [self updateFill];
+    if (_fullPress && !wasFull)
+        [_detentFeedback impactOccurred];
+    if (self.pressureChanged)
+        self.pressureChanged((float)_pressure);
+}
+
+- (BOOL)beginTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event {
+    _detentFeedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
+    [_detentFeedback prepare];
+    [self updateFromTouch:touch];
+    return YES;
+}
+
+- (BOOL)continueTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event {
+    // Clamped rather than cancelled when the finger drifts past an edge, so
+    // steering with the other thumb never drops the throttle.
+    [self updateFromTouch:touch];
+    return YES;
+}
+
+- (void)endTrackingWithTouch:(UITouch *)touch withEvent:(UIEvent *)event {
+    [self resetState];
+}
+
+- (void)cancelTrackingWithEvent:(UIEvent *)event {
+    [self resetState];
+}
+
+- (void)resetState {
+    _pressure = 0.0;
+    _fullPress = NO;
+    _detentFeedback = nil;
+    [self updateFill];
+    if (self.pressureChanged)
+        self.pressureChanged(0.0f);
+}
+
+@end
+
+/* Touches that land on no control fall through to the game, where SDL turns
+ * them into mouse input for reG2's menus. */
+@interface TPPassThroughView : UIView
+@end
+
+@implementation TPPassThroughView
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    UIView *hit = [super hitTest:point withEvent:event];
+    for (UIView *view = hit; view != nil && view != self; view = view.superview) {
+        if ([view isKindOfClass:UIControl.class])
+            return hit;
+    }
+    return nil;
+}
+@end
+
+#pragma mark - Overlay
+
+@interface TPGameOverlay () <UIGestureRecognizerDelegate>
+@end
+
+@implementation TPGameOverlay {
+    UIButton *_menuButton;
+    TPStickView *_moveStick;
+    TPStickView *_aimStick;
+    NSMutableArray<TPGameButton *> *_buttons;
+    NSMutableArray<UIGestureRecognizer *> *_editGestures;
+
+    UIView *_settingsPanel;
+    UISlider *_opacitySlider;
+    UISlider *_sizeSlider;
+    UISlider *_selectedSizeSlider;
+    UISwitch *_hideControlsSwitch;
+    UISwitch *_leftHandedSwitch;
+    UISwitch *_contextSwitch;
+    UISwitch *_editLayoutSwitch;
+    UIView *_editorBar;
+    UILabel *_editorHintLabel;
+    __weak UIView *_selectedControl;
+
+    int _gameState;
+    BOOL _touchControlsHidden;
+    BOOL _editingLayout;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.multipleTouchEnabled = YES;
+        [self buildTouchControls];
+        [self buildSettingsPanel];
+        [self buildMenuButton];
+        [self applyContextForState:REG2_STATE_FRONTEND];
+        [self observeControllerConnection];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    UIView *hit = [super hitTest:point withEvent:event];
+    return hit == self ? nil : hit;
+}
+
+#pragma mark - Three-dot menu
+
+- (void)buildMenuButton {
+    _menuButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    UIImageSymbolConfiguration *symbol =
+        [UIImageSymbolConfiguration configurationWithPointSize:19.0 weight:UIImageSymbolWeightBold];
+    UIImage *ellipsis = [UIImage systemImageNamed:@"ellipsis" withConfiguration:symbol];
+    [_menuButton setImage:ellipsis forState:UIControlStateNormal];
+    [_menuButton setImage:ellipsis forState:UIControlStateHighlighted];
+    _menuButton.tintColor = UIColor.whiteColor;
+    _menuButton.backgroundColor = [UIColor colorWithWhite:0.06 alpha:0.72];
+    _menuButton.layer.cornerRadius = 20.0;
+    _menuButton.layer.borderWidth = 1.0;
+    _menuButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.30].CGColor;
+    _menuButton.layer.masksToBounds = YES;
+    _menuButton.accessibilityLabel = @"Menu";
+    _menuButton.accessibilityIdentifier = @"TheftPadMenu";
+    _menuButton.showsMenuAsPrimaryAction = YES;
+    // As in SunPad, the menu is rebuilt when what it offers changes (here, a
+    // game starting or ending), and a game in progress pauses as it opens.
+    _menuButton.menu = [UIMenu menuWithTitle:@"TheftPad" children:[self menuElements]];
+    [_menuButton addTarget:self action:@selector(pauseForMenu) forControlEvents:UIControlEventMenuActionTriggered];
+    [self addSubview:_menuButton];
+}
+
+- (void)pauseForMenu {
+    SDL_Log("TheftPad: three-dot menu opened");
+    [self clearTouchInput];
+    if ((_gameState & REG2_STATE_IN_GAME) && !(_gameState & REG2_STATE_PAUSED))
+        [[TPVirtualPad sharedPad] tapButton:SDL_GAMEPAD_BUTTON_START];
+}
+
+- (NSArray<UIMenuElement *> *)menuElements {
+    __weak TPGameOverlay *weakSelf = self;
+    NSMutableArray<UIMenuElement *> *elements = [NSMutableArray array];
+    if (_gameState & REG2_STATE_IN_GAME) {
+        [elements addObject:[UIAction actionWithTitle:@"Resume Game"
+                                                image:[UIImage systemImageNamed:@"play.fill"]
+                                           identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [[TPVirtualPad sharedPad] tapButton:SDL_GAMEPAD_BUTTON_START];
+        }]];
+    }
+    [elements addObject:[UIAction actionWithTitle:@"Touch Control Settings…"
+                                            image:[UIImage systemImageNamed:@"hand.draw"]
+                                       identifier:nil handler:^(__kindof UIAction *action) {
+        (void)action;
+        [weakSelf toggleSettingsPanel];
+    }]];
+    [elements addObject:[UIMenu menuWithTitle:@"Game Data & Saves"
+                                        image:[UIImage systemImageNamed:@"externaldrive"]
+                                   identifier:nil options:0 children:@[
+        [UIAction actionWithTitle:@"Import or Reimport Game Data…"
+                            image:[UIImage systemImageNamed:@"arrow.triangle.2.circlepath"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf.delegate gameOverlayRequestsGameDataImport:weakSelf];
+        }],
+        [UIAction actionWithTitle:@"Import from TheftPad Folder"
+                            image:[UIImage systemImageNamed:@"folder"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf.delegate gameOverlayRequestsGameDataFolderImport:weakSelf];
+        }],
+        [UIAction actionWithTitle:@"Back Up Saves to Files"
+                            image:[UIImage systemImageNamed:@"square.and.arrow.down.on.square"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf.delegate gameOverlayRequestsSaveBackup:weakSelf];
+        }],
+        [UIAction actionWithTitle:@"Remove Stored Game Data"
+                            image:[UIImage systemImageNamed:@"trash"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf.delegate gameOverlayRequestsGameDataRemoval:weakSelf];
+        }],
+    ]]];
+    [elements addObject:[UIAction actionWithTitle:@"Share Diagnostic Log…"
+                                            image:[UIImage systemImageNamed:@"doc.text.magnifyingglass"]
+                                       identifier:nil handler:^(__kindof UIAction *action) {
+        (void)action;
+        [weakSelf.delegate gameOverlayRequestsDiagnosticLog:weakSelf];
+    }]];
+    [elements addObject:[UIAction actionWithTitle:@"About TheftPad"
+                                            image:[UIImage systemImageNamed:@"info.circle"]
+                                       identifier:nil handler:^(__kindof UIAction *action) {
+        (void)action;
+        [weakSelf.delegate gameOverlayRequestsAbout:weakSelf];
+    }]];
+    return elements;
+}
+
+#pragma mark - Controls
+
+- (void)buildTouchControls {
+    _buttons = [NSMutableArray array];
+    _editGestures = [NSMutableArray array];
+
+    _moveStick = [self makeStickWithIdentifier:@"move" label:@"Move stick"
+                                          axisX:SDL_GAMEPAD_AXIS_LEFTX axisY:SDL_GAMEPAD_AXIS_LEFTY];
+    [_moveStick applyBaseColor:[UIColor colorWithWhite:0.13 alpha:0.86]
+                    thumbColor:[UIColor colorWithWhite:0.58 alpha:0.94]];
+    _aimStick = [self makeStickWithIdentifier:@"aim" label:@"Aim stick"
+                                         axisX:SDL_GAMEPAD_AXIS_RIGHTX axisY:SDL_GAMEPAD_AXIS_RIGHTY];
+    [_aimStick applyBaseColor:[UIColor colorWithRed:0.91 green:0.66 blue:0.08 alpha:0.90]
+                   thumbColor:[UIColor colorWithRed:1.00 green:0.84 blue:0.25 alpha:0.98]];
+
+    UIColor *red = [UIColor colorWithRed:0.78 green:0.10 blue:0.13 alpha:0.92];
+    UIColor *green = [UIColor colorWithRed:0.08 green:0.56 blue:0.29 alpha:0.92];
+    UIColor *light = [UIColor colorWithWhite:0.72 alpha:0.92];
+    UIColor *purple = [UIColor colorWithRed:0.38 green:0.18 blue:0.58 alpha:0.94];
+    UIColor *dark = [UIColor colorWithWhite:0.22 alpha:0.88];
+    [self addButton:@"fire" title:@"FIRE" button:SDL_GAMEPAD_BUTTON_SOUTH fill:red contexts:TPContextAlways];
+    [self addButton:@"jump" title:@"JUMP" button:SDL_GAMEPAD_BUTTON_EAST fill:light contexts:TPContextAlways];
+    [self addButton:@"enter" title:@"ENTER" button:SDL_GAMEPAD_BUTTON_NORTH fill:green contexts:TPContextGame];
+    [self addButton:@"horn" title:@"HORN" button:SDL_GAMEPAD_BUTTON_WEST fill:purple contexts:TPContextGame];
+    [self addButton:@"prev" title:@"◀ WPN" button:SDL_GAMEPAD_BUTTON_LEFT_SHOULDER fill:dark contexts:TPContextGame];
+    [self addButton:@"next" title:@"WPN ▶" button:SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER fill:dark contexts:TPContextGame];
+    [self addButton:@"pause" title:@"❚❚" button:SDL_GAMEPAD_BUTTON_START fill:dark contexts:TPContextAlways];
+    [self addButton:@"brake" title:@"BRAKE" button:SDL_GAMEPAD_BUTTON_INVALID fill:dark contexts:TPContextDriving];
+    [self buttonWithIdentifier:@"brake"].triggerAxis = SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+
+    TPTriggerButton *gas = [TPTriggerButton buttonWithType:UIButtonTypeSystem];
+    gas.gamepadButton = SDL_GAMEPAD_BUTTON_INVALID;
+    [self configureButton:gas identifier:@"gas" title:@"GAS" fill:dark contexts:TPContextDriving];
+    gas.triggerAxis = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    __weak TPGameOverlay *weakSelf = self;
+    gas.pressureChanged = ^(float pressure) {
+        [weakSelf triggerChanged:SDL_GAMEPAD_AXIS_RIGHT_TRIGGER value:pressure];
+    };
+}
+
+- (TPStickView *)makeStickWithIdentifier:(NSString *)identifier label:(NSString *)label
+                                   axisX:(SDL_GamepadAxis)axisX axisY:(SDL_GamepadAxis)axisY {
+    TPStickView *stick = [[TPStickView alloc] initWithFrame:CGRectMake(0, 0, 128, 128)];
+    stick.accessibilityIdentifier = identifier;
+    stick.accessibilityLabel = label;
+    __weak TPGameOverlay *weakSelf = self;
+    stick.valueChanged = ^(float x, float y) {
+        [weakSelf stickChangedAxisX:axisX y:axisY valueX:x valueY:y];
+    };
+    [self addSubview:stick];
+    [self addEditGesturesToControl:stick];
+    return stick;
+}
+
+- (void)addButton:(NSString *)identifier title:(NSString *)title button:(SDL_GamepadButton)gamepadButton
+             fill:(UIColor *)fill contexts:(TPControlContext)contexts {
+    TPGameButton *button = [TPGameButton buttonWithType:UIButtonTypeSystem];
+    button.gamepadButton = gamepadButton;
+    [self configureButton:button identifier:identifier title:title fill:fill contexts:contexts];
+    [button addTarget:self action:@selector(buttonDown:) forControlEvents:UIControlEventTouchDown];
+    [button addTarget:self action:@selector(buttonUp:)
+     forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+}
+
+- (void)configureButton:(TPGameButton *)button identifier:(NSString *)identifier title:(NSString *)title
+                   fill:(UIColor *)fill contexts:(TPControlContext)contexts {
+    button.triggerAxis = SDL_GAMEPAD_AXIS_INVALID;
+    button.contexts = contexts;
+    [button setTitle:title forState:UIControlStateNormal];
+    CGFloat white = 0.0;
+    BOOL lightFill = [fill getWhite:&white alpha:NULL] && white > 0.5;
+    [button setTitleColor:lightFill ? [UIColor colorWithWhite:0.12 alpha:1.0] : UIColor.whiteColor
+                 forState:UIControlStateNormal];
+    button.titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightBold];
+    button.titleLabel.adjustsFontSizeToFitWidth = YES;
+    button.titleLabel.minimumScaleFactor = 0.6;
+    button.backgroundColor = fill;
+    button.layer.cornerRadius = 28.0;
+    button.layer.borderWidth = 2.0;
+    button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.36].CGColor;
+    button.accessibilityIdentifier = identifier;
+    button.accessibilityLabel = title;
+    button.exclusiveTouch = NO;
+    [_buttons addObject:button];
+    [self addSubview:button];
+    [self addEditGesturesToControl:button];
+}
+
+- (TPGameButton *)buttonWithIdentifier:(NSString *)identifier {
+    for (TPGameButton *button in _buttons) {
+        if ([button.accessibilityIdentifier isEqualToString:identifier])
+            return button;
+    }
+    return nil;
+}
+
+- (void)stickChangedAxisX:(SDL_GamepadAxis)axisX y:(SDL_GamepadAxis)axisY valueX:(float)x valueY:(float)y {
+    if (_editingLayout)
+        return;
+    [[TPVirtualPad sharedPad] setAxis:axisX value:x];
+    [[TPVirtualPad sharedPad] setAxis:axisY value:y];
+}
+
+- (void)triggerChanged:(SDL_GamepadAxis)axis value:(float)value {
+    if (!_editingLayout)
+        [[TPVirtualPad sharedPad] setAxis:axis value:value];
+}
+
+- (void)buttonDown:(TPGameButton *)button {
+    if (_editingLayout)
+        return;
+    button.transform = CGAffineTransformMakeScale(0.92, 0.92);
+    if (button.triggerAxis != SDL_GAMEPAD_AXIS_INVALID)
+        [[TPVirtualPad sharedPad] setAxis:button.triggerAxis value:1.0f];
+    else
+        [[TPVirtualPad sharedPad] setButton:button.gamepadButton down:YES];
+}
+
+- (void)buttonUp:(TPGameButton *)button {
+    button.transform = CGAffineTransformIdentity;
+    if (_editingLayout)
+        return;
+    if (button.triggerAxis != SDL_GAMEPAD_AXIS_INVALID)
+        [[TPVirtualPad sharedPad] setAxis:button.triggerAxis value:0.0f];
+    else
+        [[TPVirtualPad sharedPad] setButton:button.gamepadButton down:NO];
+}
+
+- (void)clearTouchInput {
+    for (TPGameButton *button in _buttons) {
+        button.transform = CGAffineTransformIdentity;
+        if ([button isKindOfClass:TPTriggerButton.class])
+            [(TPTriggerButton *)button resetState];
+    }
+    [_moveStick reset];
+    [_aimStick reset];
+    [[TPVirtualPad sharedPad] releaseAll];
+}
+
+#pragma mark - Game state
+
+- (void)updateForGameState:(int)state {
+    if (state == _gameState)
+        return;
+    BOOL contextChanged = (state & (REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND)) !=
+                          (_gameState & (REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND));
+    _gameState = state;
+    if (contextChanged) {
+        [UIView animateWithDuration:0.15 animations:^{
+            [self applyContextForState:state];
+        }];
+    }
+}
+
+/* Labels follow what the buttons do in reG2: menu keys in the start menu,
+ * vehicle actions while driving. */
+- (void)applyContextForState:(int)state {
+    BOOL gameChanged = (state & REG2_STATE_IN_GAME) != (_gameState & REG2_STATE_IN_GAME);
+    _gameState = state;
+    if (gameChanged && _menuButton != nil)
+        _menuButton.menu = [UIMenu menuWithTitle:@"TheftPad" children:[self menuElements]];
+    BOOL driving = (state & REG2_STATE_DRIVING) != 0;
+    BOOL menus = !(state & REG2_STATE_IN_GAME);
+    [self retitleButton:@"fire" title:menus ? @"OK" : @"FIRE"];
+    [self retitleButton:@"jump" title:menus ? @"BACK" : driving ? @"H-BRAKE" : @"JUMP"];
+    [self retitleButton:@"enter" title:driving ? @"EXIT" : @"ENTER"];
+    [self updateControlAppearance];
+}
+
+- (void)retitleButton:(NSString *)identifier title:(NSString *)title {
+    TPGameButton *button = [self buttonWithIdentifier:identifier];
+    [button setTitle:title forState:UIControlStateNormal];
+    button.accessibilityLabel = title;
+}
+
+- (TPControlContext)currentContext {
+    if (!(_gameState & REG2_STATE_IN_GAME))
+        return TPContextFrontend;
+    return (_gameState & REG2_STATE_DRIVING) ? TPContextDriving : TPContextOnFoot;
+}
+
+- (BOOL)controlVisibleInContext:(UIView *)control {
+    if (_editingLayout || ![control isKindOfClass:TPGameButton.class])
+        return control != _aimStick || [self currentContext] != TPContextFrontend || _editingLayout;
+    TPGameButton *button = (TPGameButton *)control;
+    TPControlContext contexts = button.contexts;
+    if (!TPSettings.sharedSettings.contextControls && (contexts & TPContextDriving))
+        contexts |= TPContextOnFoot;
+    return (contexts & [self currentContext]) != 0;
+}
+
+#pragma mark - Layout
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGRect safe = TPSafeArea(self);
+    // SunPad's landscape layout math: a reference 800x380 area on phones and a
+    // fixed larger set on iPads (width >= 1000).
+    BOOL pad = self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad && safe.size.width >= 1000.0;
+    CGFloat baseScale = pad ? 1.0 : std::min<CGFloat>(1.0, std::min(safe.size.width / 800.0, safe.size.height / 380.0));
+    CGFloat controlScale = TPSettings.sharedSettings.controlSizeScale;
+    CGFloat stick = (pad ? 176.0 : 128.0 * baseScale) * controlScale;
+    CGFloat aim = (pad ? 150.0 : 108.0 * baseScale) * controlScale;
+    CGFloat large = (pad ? 96.0 : 72.0 * baseScale) * controlScale;
+    CGFloat medium = (pad ? 76.0 : 58.0 * baseScale) * controlScale;
+    CGFloat small = (pad ? 60.0 : 46.0 * baseScale) * controlScale;
+    CGFloat shoulder = (pad ? 118.0 : 92.0 * baseScale) * controlScale;
+    CGFloat trigger = (pad ? 210.0 : 150.0 * baseScale) * controlScale;
+
+    // Left thumb: movement and steering, weapon back, brake. Right thumb: the
+    // aiming stick and the actions around it, weapon forward, gas.
+    [self placeControl:_moveStick identifier:@"move"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.13, 0.74, stick, stick)];
+    [self placeControl:_aimStick identifier:@"aim"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.70, 0.80, aim, aim)];
+    [self placeControl:[self buttonWithIdentifier:@"fire"] identifier:@"fire"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.90, 0.78, large, large)];
+    [self placeControl:[self buttonWithIdentifier:@"jump"] identifier:@"jump"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.83, 0.58, medium, medium)];
+    [self placeControl:[self buttonWithIdentifier:@"enter"] identifier:@"enter"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.93, 0.50, medium, medium)];
+    [self placeControl:[self buttonWithIdentifier:@"horn"] identifier:@"horn"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.79, 0.39, small, small)];
+    [self placeControl:[self buttonWithIdentifier:@"prev"] identifier:@"prev"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.09, 0.30, shoulder, small)];
+    [self placeControl:[self buttonWithIdentifier:@"next"] identifier:@"next"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.88, 0.25, shoulder, small)];
+    [self placeControl:[self buttonWithIdentifier:@"brake"] identifier:@"brake"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.31, 0.86, shoulder, medium)];
+    [self placeControl:[self buttonWithIdentifier:@"gas"] identifier:@"gas"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.53, 0.86, trigger, medium)];
+    [self placeControl:[self buttonWithIdentifier:@"pause"] identifier:@"pause"
+          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.06, 0.10, small, small)];
+
+    for (TPGameButton *button in _buttons) {
+        button.layer.cornerRadius = std::min(button.bounds.size.width, button.bounds.size.height) * 0.5;
+    }
+
+    CGFloat menuSide = 40.0;
+    CGFloat menuInset = 12.0;
+    _menuButton.frame = CGRectMake(CGRectGetMaxX(safe) - menuSide - menuInset, CGRectGetMinY(safe) + menuInset,
+                                   menuSide, menuSide);
+    CGFloat panelWidth = MIN(360.0, CGRectGetWidth(safe) - 32.0);
+    CGFloat panelHeight = MIN(430.0, CGRectGetHeight(safe) - 72.0);
+    _settingsPanel.frame = CGRectMake(CGRectGetMaxX(safe) - panelWidth - 12.0, CGRectGetMinY(safe) + 60.0,
+                                      panelWidth, panelHeight);
+    CGFloat editorWidth = MIN(560.0, CGRectGetWidth(safe) - 24.0);
+    _editorBar.frame = CGRectMake(CGRectGetMidX(safe) - editorWidth * 0.5, CGRectGetMaxY(safe) - 72.0,
+                                  editorWidth, 60.0);
+    [self updateControlAppearance];
+    [self bringSubviewToFront:_settingsPanel];
+    [self bringSubviewToFront:_editorBar];
+    [self bringSubviewToFront:_menuButton];
+}
+
+/* A saved center, else the default; mirrored for left-handed play. */
+- (void)placeControl:(UIView *)control identifier:(NSString *)identifier defaultFrame:(CGRect)defaultFrame {
+    CGFloat individualScale = [TPSettings.sharedSettings sizeScaleForControl:identifier];
+    control.bounds = CGRectMake(0, 0, defaultFrame.size.width * individualScale,
+                                defaultFrame.size.height * individualScale);
+    CGRect safe = TPSafeArea(self);
+    CGPoint center = CGPointMake(CGRectGetMidX(defaultFrame), CGRectGetMidY(defaultFrame));
+    NSValue *saved = [TPSettings.sharedSettings savedCenterForControl:identifier];
+    if (saved != nil) {
+        CGPoint normalized = saved.CGPointValue;
+        center = CGPointMake(CGRectGetMinX(safe) + normalized.x * safe.size.width,
+                             CGRectGetMinY(safe) + normalized.y * safe.size.height);
+    }
+    if (TPSettings.sharedSettings.leftHanded)
+        center.x = CGRectGetMinX(safe) + CGRectGetMaxX(safe) - center.x;
+    control.center = [self clampedCenter:center forControl:control];
+}
+
+- (CGPoint)clampedCenter:(CGPoint)center forControl:(UIView *)control {
+    CGRect safe = TPSafeArea(self);
+    CGFloat halfWidth = MIN(control.bounds.size.width * 0.5, safe.size.width * 0.5);
+    CGFloat halfHeight = MIN(control.bounds.size.height * 0.5, safe.size.height * 0.5);
+    return CGPointMake(std::clamp(center.x, CGRectGetMinX(safe) + halfWidth, CGRectGetMaxX(safe) - halfWidth),
+                       std::clamp(center.y, CGRectGetMinY(safe) + halfHeight, CGRectGetMaxY(safe) - halfHeight));
+}
+
+#pragma mark - Settings panel
+
+- (void)buildSettingsPanel {
+    _settingsPanel = [UIView new];
+    _settingsPanel.backgroundColor = [UIColor colorWithWhite:0.035 alpha:0.94];
+    _settingsPanel.layer.cornerRadius = 16.0;
+    _settingsPanel.layer.borderWidth = 1.0;
+    _settingsPanel.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
+    _settingsPanel.hidden = YES;
+    [self addSubview:_settingsPanel];
+
+    UILabel *title = [UILabel new];
+    title.text = @"Touch Control Settings";
+    title.textColor = UIColor.whiteColor;
+    title.font = [UIFont systemFontOfSize:18.0 weight:UIFontWeightBold];
+
+    UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
+    UIImageSymbolConfiguration *closeSymbol =
+        [UIImageSymbolConfiguration configurationWithPointSize:16.0 weight:UIImageSymbolWeightBold];
+    [close setImage:[UIImage systemImageNamed:@"xmark" withConfiguration:closeSymbol] forState:UIControlStateNormal];
+    close.tintColor = UIColor.whiteColor;
+    close.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.14];
+    close.layer.cornerRadius = 16.0;
+    close.accessibilityLabel = @"Close touch control settings";
+    [close addTarget:self action:@selector(closeSettingsPanel) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[title, close]];
+    header.translatesAutoresizingMaskIntoConstraints = NO;
+    header.alignment = UIStackViewAlignmentCenter;
+    header.spacing = 12.0;
+    [_settingsPanel addSubview:header];
+
+    TPSettings *settings = TPSettings.sharedSettings;
+    _opacitySlider = [self sliderFrom:0.25 to:1.0 value:settings.controlOpacity label:@"Control opacity"
+                               action:@selector(opacityChanged:)];
+    _sizeSlider = [self sliderFrom:0.70 to:1.35 value:settings.controlSizeScale label:@"Control size"
+                            action:@selector(sizeChanged:)];
+    _selectedSizeSlider = [self sliderFrom:0.60 to:1.75 value:1.0 label:@"Selected control size"
+                                    action:@selector(selectedSizeChanged:)];
+    _selectedSizeSlider.enabled = NO;
+    _hideControlsSwitch = [self switchOn:settings.hideTouchControlsWhenControllerConnected
+                                   label:@"Hide touch controls when a controller is connected"
+                                  action:@selector(hideChanged:)];
+    _contextSwitch = [self switchOn:settings.contextControls label:@"Show GAS and BRAKE only while driving"
+                             action:@selector(contextChanged:)];
+    _leftHandedSwitch = [self switchOn:settings.leftHanded label:@"Left-handed layout"
+                                action:@selector(leftHandedChanged:)];
+    _editLayoutSwitch = [self switchOn:NO label:@"Move touch controls" action:@selector(editLayoutChanged:)];
+
+    UIButton *reset = [UIButton buttonWithType:UIButtonTypeSystem];
+    [reset setTitle:@"Reset This Device Layout" forState:UIControlStateNormal];
+    [reset setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    reset.titleLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightSemibold];
+    reset.backgroundColor = [UIColor colorWithWhite:0.18 alpha:0.88];
+    reset.layer.cornerRadius = 10.0;
+    [reset addTarget:self action:@selector(confirmResetLayout) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
+        [self settingsRowWithTitle:@"Opacity" control:_opacitySlider],
+        [self settingsRowWithTitle:@"All sizes" control:_sizeSlider],
+        [self settingsRowWithTitle:@"Hide on controller" control:_hideControlsSwitch],
+        [self settingsRowWithTitle:@"Driving controls in cars only" control:_contextSwitch],
+        [self settingsRowWithTitle:@"Left-handed" control:_leftHandedSwitch],
+        [self settingsRowWithTitle:@"Move controls" control:_editLayoutSwitch],
+        reset,
+    ]];
+    stack.translatesAutoresizingMaskIntoConstraints = NO;
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 6.0;
+
+    UIScrollView *scroll = [UIScrollView new];
+    scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [_settingsPanel addSubview:scroll];
+    [scroll addSubview:stack];
+    [NSLayoutConstraint activateConstraints:@[
+        [header.leadingAnchor constraintEqualToAnchor:_settingsPanel.leadingAnchor constant:16.0],
+        [header.trailingAnchor constraintEqualToAnchor:_settingsPanel.trailingAnchor constant:-12.0],
+        [header.topAnchor constraintEqualToAnchor:_settingsPanel.topAnchor constant:8.0],
+        [header.heightAnchor constraintEqualToConstant:40.0],
+        [close.widthAnchor constraintEqualToConstant:32.0],
+        [close.heightAnchor constraintEqualToConstant:32.0],
+        [scroll.leadingAnchor constraintEqualToAnchor:_settingsPanel.leadingAnchor],
+        [scroll.trailingAnchor constraintEqualToAnchor:_settingsPanel.trailingAnchor],
+        [scroll.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:2.0],
+        [scroll.bottomAnchor constraintEqualToAnchor:_settingsPanel.bottomAnchor],
+        [stack.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor constant:16.0],
+        [stack.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor constant:-16.0],
+        [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:8.0],
+        [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-8.0],
+        [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-32.0],
+        [reset.heightAnchor constraintEqualToConstant:40.0],
+    ]];
+
+    _editorBar = [TPPassThroughView new];
+    _editorBar.backgroundColor = [UIColor colorWithWhite:0.035 alpha:0.95];
+    _editorBar.layer.cornerRadius = 16.0;
+    _editorBar.layer.borderWidth = 1.0;
+    _editorBar.layer.borderColor = [UIColor colorWithRed:1.0 green:0.78 blue:0.20 alpha:0.95].CGColor;
+    _editorBar.hidden = YES;
+    [self addSubview:_editorBar];
+
+    _editorHintLabel = [UILabel new];
+    _editorHintLabel.text = @"Drag controls • tap one to resize";
+    _editorHintLabel.textColor = UIColor.whiteColor;
+    _editorHintLabel.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightSemibold];
+    _editorHintLabel.adjustsFontSizeToFitWidth = YES;
+    _editorHintLabel.minimumScaleFactor = 0.75;
+
+    UIButton *done = [UIButton buttonWithType:UIButtonTypeSystem];
+    [done setTitle:@"Done" forState:UIControlStateNormal];
+    [done setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    done.titleLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightBold];
+    done.backgroundColor = [UIColor colorWithRed:0.12 green:0.48 blue:0.82 alpha:1.0];
+    done.layer.cornerRadius = 10.0;
+    done.accessibilityLabel = @"Finish moving touch controls";
+    [done addTarget:self action:@selector(finishLayoutEditing) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *editorStack =
+        [[UIStackView alloc] initWithArrangedSubviews:@[_editorHintLabel, _selectedSizeSlider, done]];
+    editorStack.translatesAutoresizingMaskIntoConstraints = NO;
+    editorStack.alignment = UIStackViewAlignmentCenter;
+    editorStack.spacing = 12.0;
+    [_editorBar addSubview:editorStack];
+    [_editorHintLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                                     forAxis:UILayoutConstraintAxisHorizontal];
+    [NSLayoutConstraint activateConstraints:@[
+        [editorStack.leadingAnchor constraintEqualToAnchor:_editorBar.leadingAnchor constant:14.0],
+        [editorStack.trailingAnchor constraintEqualToAnchor:_editorBar.trailingAnchor constant:-10.0],
+        [editorStack.topAnchor constraintEqualToAnchor:_editorBar.topAnchor constant:8.0],
+        [editorStack.bottomAnchor constraintEqualToAnchor:_editorBar.bottomAnchor constant:-8.0],
+        [_selectedSizeSlider.widthAnchor constraintGreaterThanOrEqualToConstant:150.0],
+        [done.widthAnchor constraintEqualToConstant:68.0],
+        [done.heightAnchor constraintEqualToConstant:40.0],
+    ]];
+}
+
+- (UISlider *)sliderFrom:(float)minimum to:(float)maximum value:(float)value label:(NSString *)label
+                  action:(SEL)action {
+    UISlider *slider = [UISlider new];
+    slider.minimumValue = minimum;
+    slider.maximumValue = maximum;
+    slider.value = value;
+    slider.accessibilityLabel = label;
+    [slider addTarget:self action:action forControlEvents:UIControlEventValueChanged];
+    return slider;
+}
+
+- (UISwitch *)switchOn:(BOOL)on label:(NSString *)label action:(SEL)action {
+    UISwitch *control = [UISwitch new];
+    control.on = on;
+    control.accessibilityLabel = label;
+    [control addTarget:self action:action forControlEvents:UIControlEventValueChanged];
+    return control;
+}
+
+- (UIView *)settingsRowWithTitle:(NSString *)title control:(UIView *)control {
+    UILabel *label = [UILabel new];
+    label.text = title;
+    label.textColor = UIColor.whiteColor;
+    label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
+    label.adjustsFontSizeToFitWidth = YES;
+    label.minimumScaleFactor = 0.8;
+    [control setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    [label setContentHuggingPriority:UILayoutPriorityDefaultHigh forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[label, control]];
+    row.spacing = 12.0;
+    row.alignment = UIStackViewAlignmentCenter;
+    return row;
+}
+
+- (void)toggleSettingsPanel {
+    if (_editingLayout)
+        [self finishLayoutEditing];
+    _settingsPanel.hidden = !_settingsPanel.hidden;
+    if (!_settingsPanel.hidden) {
+        TPSettings *settings = TPSettings.sharedSettings;
+        _opacitySlider.value = settings.controlOpacity;
+        _sizeSlider.value = settings.controlSizeScale;
+        _hideControlsSwitch.on = settings.hideTouchControlsWhenControllerConnected;
+        _contextSwitch.on = settings.contextControls;
+        _leftHandedSwitch.on = settings.leftHanded;
+        [self bringSubviewToFront:_settingsPanel];
+        [self bringSubviewToFront:_menuButton];
+    }
+}
+
+- (void)closeSettingsPanel {
+    _settingsPanel.hidden = YES;
+    if (_editingLayout)
+        [self finishLayoutEditing];
+}
+
+- (void)opacityChanged:(UISlider *)slider {
+    TPSettings.sharedSettings.controlOpacity = slider.value;
+    [self setNeedsLayout];
+}
+
+- (void)sizeChanged:(UISlider *)slider {
+    TPSettings.sharedSettings.controlSizeScale = slider.value;
+    [self setNeedsLayout];
+}
+
+- (void)hideChanged:(UISwitch *)control {
+    TPSettings.sharedSettings.hideTouchControlsWhenControllerConnected = control.on;
+    [self applyControllerVisibility];
+}
+
+- (void)contextChanged:(UISwitch *)control {
+    TPSettings.sharedSettings.contextControls = control.on;
+    [self updateControlAppearance];
+}
+
+- (void)leftHandedChanged:(UISwitch *)control {
+    TPSettings.sharedSettings.leftHanded = control.on;
+    [self setNeedsLayout];
+}
+
+- (void)editLayoutChanged:(UISwitch *)control {
+    if (control.on)
+        [self beginLayoutEditing];
+    else
+        [self endLayoutEditing];
+}
+
+- (void)finishLayoutEditing {
+    _editLayoutSwitch.on = NO;
+    [self endLayoutEditing];
+}
+
+- (void)confirmResetLayout {
+    __weak TPGameOverlay *weakSelf = self;
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:@"Reset Touch Control Layout?"
+                         message:@"All control positions, sizes and the opacity on this kind of device return to their defaults."
+                  preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive
+                                            handler:^(UIAlertAction *action) {
+        (void)action;
+        [TPSettings.sharedSettings resetLayout];
+        [weakSelf toggleSettingsPanel];
+        [weakSelf toggleSettingsPanel];
+        [weakSelf setNeedsLayout];
+    }]];
+    [self.window.rootViewController presentViewController:alert animated:YES completion:nil];
+}
+
+#pragma mark - Layout editing (drag + persist)
+
+- (void)addEditGesturesToControl:(UIView *)control {
+    UIPanGestureRecognizer *drag = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(controlDragged:)];
+    drag.enabled = NO;
+    drag.delegate = self;
+    [control addGestureRecognizer:drag];
+    [_editGestures addObject:drag];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(controlSelected:)];
+    tap.enabled = NO;
+    [control addGestureRecognizer:tap];
+    [_editGestures addObject:tap];
+}
+
+- (NSArray<UIView *> *)gameplayControls {
+    NSMutableArray<UIView *> *controls = [NSMutableArray arrayWithArray:_buttons];
+    [controls addObject:_moveStick];
+    [controls addObject:_aimStick];
+    return controls;
+}
+
+- (void)updateControlAppearance {
+    CGFloat alpha = _editingLayout ? 1.0 : TPSettings.sharedSettings.controlOpacity;
+    for (UIView *control in [self gameplayControls]) {
+        BOOL hidden = (_touchControlsHidden && !_editingLayout) || ![self controlVisibleInContext:control];
+        control.hidden = hidden;
+        control.userInteractionEnabled = !hidden;
+        control.alpha = hidden ? 0.0 : alpha;
+        UIColor *border = [UIColor colorWithWhite:1.0 alpha:0.68];
+        CGFloat borderWidth = 2.0;
+        if (_editingLayout) {
+            border = control == _selectedControl ? [UIColor colorWithRed:0.20 green:0.78 blue:1.0 alpha:1.0]
+                                                 : [UIColor colorWithRed:1.0 green:0.78 blue:0.20 alpha:0.95];
+            borderWidth = control == _selectedControl ? 4.0 : 3.0;
+        }
+        control.layer.borderColor = border.CGColor;
+        control.layer.borderWidth = borderWidth;
+    }
+}
+
+- (void)beginLayoutEditing {
+    [self clearTouchInput];
+    _editingLayout = YES;
+    _settingsPanel.hidden = YES;
+    _editorBar.hidden = NO;
+    _selectedControl = nil;
+    _selectedSizeSlider.enabled = NO;
+    _selectedSizeSlider.value = 1.0;
+    _editorHintLabel.text = @"Drag controls • tap one to resize";
+    for (UIGestureRecognizer *gesture in _editGestures)
+        gesture.enabled = YES;
+    [self setNeedsLayout];
+}
+
+- (void)endLayoutEditing {
+    [self clearTouchInput];
+    _editingLayout = NO;
+    _editorBar.hidden = YES;
+    for (UIGestureRecognizer *gesture in _editGestures)
+        gesture.enabled = NO;
+    _selectedControl = nil;
+    _selectedSizeSlider.enabled = NO;
+    [self applyControllerVisibility];
+    [self setNeedsLayout];
+}
+
+- (void)controlDragged:(UIPanGestureRecognizer *)drag {
+    if (!_editingLayout || drag.view == nil)
+        return;
+    UIView *control = drag.view;
+    if (drag.state == UIGestureRecognizerStateBegan)
+        [self selectControlForEditing:control];
+    CGPoint translation = [drag translationInView:self];
+    control.center = [self clampedCenter:CGPointMake(control.center.x + translation.x, control.center.y + translation.y)
+                              forControl:control];
+    [drag setTranslation:CGPointZero inView:self];
+    if (drag.state != UIGestureRecognizerStateEnded && drag.state != UIGestureRecognizerStateCancelled)
+        return;
+    CGRect safe = TPSafeArea(self);
+    if (safe.size.width <= 0.0 || safe.size.height <= 0.0)
+        return;
+    // Saved as the right-handed position: the left-handed layout mirrors it.
+    CGFloat x = control.center.x;
+    if (TPSettings.sharedSettings.leftHanded)
+        x = CGRectGetMinX(safe) + CGRectGetMaxX(safe) - x;
+    CGPoint normalized = CGPointMake((x - CGRectGetMinX(safe)) / safe.size.width,
+                                     (control.center.y - CGRectGetMinY(safe)) / safe.size.height);
+    [TPSettings.sharedSettings setSavedCenter:normalized forControl:control.accessibilityIdentifier];
+}
+
+- (void)controlSelected:(UITapGestureRecognizer *)tap {
+    if (tap.state == UIGestureRecognizerStateEnded)
+        [self selectControlForEditing:tap.view];
+}
+
+- (void)selectControlForEditing:(UIView *)control {
+    if (!_editingLayout || control.accessibilityIdentifier.length == 0)
+        return;
+    _selectedControl = control;
+    _selectedSizeSlider.value = [TPSettings.sharedSettings sizeScaleForControl:control.accessibilityIdentifier];
+    _selectedSizeSlider.enabled = YES;
+    _editorHintLabel.text = [NSString stringWithFormat:@"%@ size", control.accessibilityLabel];
+    [self updateControlAppearance];
+}
+
+- (void)selectedSizeChanged:(UISlider *)slider {
+    NSString *identifier = _selectedControl.accessibilityIdentifier;
+    if (!_editingLayout || identifier.length == 0)
+        return;
+    [TPSettings.sharedSettings setSizeScale:slider.value forControl:identifier];
+    [self setNeedsLayout];
+}
+
+#pragma mark - Controllers
+
+- (void)applyControllerVisibility {
+    BOOL controllerConnected = NO;
+#if !TARGET_OS_SIMULATOR
+    // Only real hardware hides the touch controls: the Simulator can report a
+    // virtual controller that would hide them during testing.
+    for (GCController *controller in GCController.controllers) {
+        if (controller.extendedGamepad != nil) {
+            controllerConnected = YES;
+            break;
+        }
+    }
+#endif
+    BOOL hide = !_editingLayout && controllerConnected &&
+                TPSettings.sharedSettings.hideTouchControlsWhenControllerConnected;
+    if (controllerConnected)
+        [self clearTouchInput];
+    _touchControlsHidden = hide;
+    [UIView animateWithDuration:0.25 animations:^{
+        [self updateControlAppearance];
+    }];
+}
+
+- (void)refreshControllerVisibility {
+    [self applyControllerVisibility];
+}
+
+- (void)observeControllerConnection {
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(applyControllerVisibility)
+                                               name:GCControllerDidConnectNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(applyControllerVisibility)
+                                               name:GCControllerDidDisconnectNotification object:nil];
+    [self applyControllerVisibility];
+}
+
+@end
