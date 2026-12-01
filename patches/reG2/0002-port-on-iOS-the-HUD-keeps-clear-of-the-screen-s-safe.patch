@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 09:05:07 -0600
-Subject: [PATCH 2/3] port: on iOS the HUD keeps clear of the screen's safe
+Subject: [PATCH 2/4] port: on iOS the HUD keeps clear of the screen's safe
  area
 
 SAFE AREA's margin is at least the largest of the window's safe-area insets

@@ -15,9 +15,9 @@ fail() {
 [[ -f "$IPA" ]] || fail "IPA not found: $IPA"
 unzip -tq "$IPA" >/dev/null || fail "ZIP integrity check failed"
 entries="$(unzip -Z1 "$IPA")"
-for required in TheftPad Info.plist Frameworks/SDL3.framework/SDL3 Frameworks/reg2.framework/reg2 \
+for required in TheftPad Info.plist Frameworks/SDL3.framework/SDL3 Frameworks/reg2.framework/reg2 Frameworks/libopenal.1.dylib \
                 Notices/TheftPad-LICENSE.txt Notices/THIRD_PARTY_NOTICES.md Notices/reG2-LICENSE.txt \
-                Notices/reG2-NOTICE.txt Notices/libbink-LICENSE.txt Notices/SDL3.txt; do
+                Notices/reG2-NOTICE.txt Notices/libbink-LICENSE.txt Notices/SDL3.txt Notices/OpenAL-Soft.txt; do
     grep -Fxq "Payload/TheftPad.app/$required" <<<"$entries" || fail "missing $required"
 done
 if grep -Eq '(^|/)\.\.(/|$)|^/|(^|/)__MACOSX(/|$)' <<<"$entries"; then
@@ -34,7 +34,8 @@ unzip -q "$IPA" -d "$STAGE"
 app="$STAGE/Payload/TheftPad.app"
 [[ "$(find "$STAGE/Payload" -mindepth 1 -maxdepth 1 -type d -name '*.app' | wc -l | tr -d ' ')" = 1 ]] ||
     fail "IPA must contain exactly one app"
-for binary in "$app/TheftPad" "$app/Frameworks/SDL3.framework/SDL3" "$app/Frameworks/reg2.framework/reg2"; do
+for binary in "$app/TheftPad" "$app/Frameworks/SDL3.framework/SDL3" "$app/Frameworks/reg2.framework/reg2" \
+              "$app/Frameworks/libopenal.1.dylib"; do
     [[ "$(lipo -archs "$binary")" = arm64 ]] || fail "not arm64-only: $binary"
     vtool -show-build "$binary" | grep -Eq 'platform +IOS$' || fail "not an iPhoneOS product: $binary"
     vtool -show-build "$binary" | grep -Eq "minos +$TP_IOS_DEPLOYMENT_TARGET\$" ||

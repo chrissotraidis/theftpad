@@ -43,6 +43,10 @@ targets:
       - framework: ${TP_ENGINE}/reg2.framework
         embed: true
         link: false
+      # reG2 loads OpenAL Soft at run time for its 3D sound (compat/src/miles3d.cpp).
+      - framework: ${TP_DEPS}/lib/libopenal.1.dylib
+        embed: true
+        link: false
       - sdk: GameController.framework
       - sdk: UniformTypeIdentifiers.framework
       - sdk: UIKit.framework

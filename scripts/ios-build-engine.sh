@@ -23,7 +23,7 @@ cmake -S "$ROOT/build/upstream/reG2/port" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Re
     -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$SYSROOT -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=$TP_IOS_DEPLOYMENT_TARGET \
     -DSDL3_DIR="$ROOT/cmake/ios-sdl3" -DTP_IOS_PLATFORM="$PLATFORM" \
-    -DGTA2_SETUP_DEPS_DIR="$P" -DGTA2_IOS_FRAMEWORK_ID=com.theftpad.TheftPad.reg2 \
+    -DGTA2_SETUP_DEPS_DIR="$P" -DGTA2_OPENAL_DIR="$P" -DGTA2_IOS_FRAMEWORK_ID=com.theftpad.TheftPad.reg2 \
     -DGTA2_VERSION="$VERSION" -DGTA2_COMMIT="$REG2_COMMIT"
 ninja -C "$B" gta2
 # The keys the iOS installer expects of an embedded framework, which CMake's framework Info.plist lacks.

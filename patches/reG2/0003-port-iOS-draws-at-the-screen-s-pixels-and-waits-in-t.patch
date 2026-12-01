@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 09:13:47 -0600
-Subject: [PATCH 3/3] port: iOS draws at the screen's pixels and waits in the
+Subject: [PATCH 3/4] port: iOS draws at the screen's pixels and waits in the
  background through an event watch
 
 The game resolution comes from the window's size in pixels, as on the web: SDL's

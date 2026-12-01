@@ -1,7 +1,8 @@
 #!/bin/sh
-# ios-build-deps.sh [device|simulator|all]: SDL3 as a shared framework (the app and reg2.framework share it), and
-# zlib, xz, unshield and libarchive as static libraries (the app's game-data import), for arm64 iOS devices and the
-# arm64 Simulator. Sources: build/downloads (bootstrap-dependencies.sh). Output: build/ios-deps/<platform>.
+# ios-build-deps.sh [device|simulator|all]: SDL3 as a shared framework (the app and reg2.framework share it), OpenAL
+# Soft as a shared library (reG2's 3D sound, loaded at run time), and zlib, xz, unshield and libarchive as static
+# libraries (the app's game-data import), for arm64 iOS devices and the arm64 Simulator.
+# Sources: build/downloads (bootstrap-dependencies.sh). Output: build/ios-deps/<platform>.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 . "$ROOT/scripts/pins.sh"
@@ -17,15 +18,18 @@ build_platform() {
     esac
     P="$ROOT/build/ios-deps/$PLATFORM"
     B="$ROOT/build/ios-deps-work/$PLATFORM"
-    if [ -f "$P/.complete" ]; then
-        echo "ios-build-deps: $PLATFORM already built in $P"
-        return
-    fi
-    mkdir -p "$P" "$B"
     C="-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$SYSROOT
        -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=$TP_IOS_DEPLOYMENT_TARGET
        -DCMAKE_INSTALL_PREFIX=$P -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=$P"
     unpack() { tar -xf "$DL/$1" -C "$B"; }
+    mkdir -p "$P" "$B"
+    if [ ! -f "$P/lib/libopenal.1.dylib" ]; then
+        build_openal
+    fi
+    if [ -f "$P/.complete" ]; then
+        echo "ios-build-deps: $PLATFORM already built in $P"
+        return
+    fi
 
     unpack SDL3-3.4.18.tar.gz
     # shellcheck disable=SC2086
@@ -86,6 +90,25 @@ build_platform() {
     cp "$B/zlib-1.3.2/LICENSE" "$P/licenses/zlib.txt"
     cat "$B/xz-5.8.4/COPYING" "$B/xz-5.8.4/COPYING.0BSD" > "$P/licenses/xz.txt"
     touch "$P/.complete"
+}
+
+# OpenAL Soft as reG2's packages build it (port/packaging/deps.sh): no audio backend, it renders into SDL's mix
+# through its loopback device.
+build_openal() {
+    unpack openal-soft-1.25.2.tar.gz
+    # shellcheck disable=SC2086
+    cmake -S "$B/openal-soft-1.25.2" -B "$B/b_openal" $C -DCMAKE_MACOSX_BUNDLE=OFF -DALSOFT_OSX_FRAMEWORK=OFF \
+          -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_NO_CONFIG_UTIL=ON \
+          -DALSOFT_UPDATE_BUILD_VERSION=OFF -DALSOFT_INSTALL=ON -DALSOFT_INSTALL_CONFIG=OFF \
+          -DALSOFT_INSTALL_HRTF_DATA=OFF -DALSOFT_INSTALL_AMBDEC_PRESETS=OFF -DALSOFT_INSTALL_EXAMPLES=OFF \
+          -DALSOFT_INSTALL_UTILS=OFF -DALSOFT_BACKEND_COREAUDIO=OFF -DALSOFT_BACKEND_PIPEWIRE=OFF \
+          -DALSOFT_BACKEND_PULSEAUDIO=OFF -DALSOFT_BACKEND_ALSA=OFF -DALSOFT_BACKEND_OSS=OFF \
+          -DALSOFT_BACKEND_SNDIO=OFF -DALSOFT_BACKEND_JACK=OFF -DALSOFT_BACKEND_PORTAUDIO=OFF \
+          -DALSOFT_BACKEND_SDL2=OFF -DALSOFT_BACKEND_SDL3=OFF -DALSOFT_BACKEND_WAVE=OFF -DALSOFT_ENABLE_MODULES=OFF \
+          -DHAVE_WFUNCTION_EFFECTS=OFF "-DCMAKE_SHARED_LINKER_FLAGS=-framework CoreFoundation"
+    ninja -C "$B/b_openal" -j"$J" install
+    mkdir -p "$P/licenses"
+    cp "$B/openal-soft-1.25.2/COPYING" "$P/licenses/OpenAL-Soft.txt"
 }
 
 case $WHICH in

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # package-ios.sh [app] [output]: an unsigned TheftPad IPA from an unsigned device Release build
 # (scripts/ios-build-app.sh device Release), for re-signing with the owner's Apple identity. The IPA holds
-# the app, SDL3.framework and reg2.framework, and no game data; scripts/audit-ios-package.sh checks it.
+# the app, SDL3.framework, reg2.framework and libopenal.1.dylib, and no game data; scripts/audit-ios-package.sh
+# checks it.
 set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
@@ -20,7 +21,7 @@ find "$staged_app" -name _CodeSignature -type d -prune -exec rm -r {} +
 find "$staged_app" -name embedded.mobileprovision -delete
 find "$staged_app" \( -name '*.debug.dylib' -o -name '__preview.dylib' \) -delete
 for binary in "$staged_app/TheftPad" "$staged_app/Frameworks/SDL3.framework/SDL3" \
-              "$staged_app/Frameworks/reg2.framework/reg2"; do
+              "$staged_app/Frameworks/reg2.framework/reg2" "$staged_app/Frameworks/libopenal.1.dylib"; do
     codesign --remove-signature "$binary" 2>/dev/null || true
     # Local symbols and the debug map name the build machine's folders.
     xcrun strip -S -x "$binary"
@@ -37,4 +38,4 @@ mv -f "$STAGE/TheftPad.ipa" "$OUTPUT"
 "$ROOT/scripts/audit-ios-package.sh" "$OUTPUT"
 echo "IPA: $OUTPUT"
 shasum -a 256 "$OUTPUT"
-echo "This unsigned IPA must be re-signed, with its two frameworks, before installation."
+echo "This unsigned IPA must be re-signed, with everything in Frameworks, before installation."

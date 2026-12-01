@@ -179,8 +179,7 @@ your own devices.
 ### Is everything finished?
 
 No. Physical-device play, performance, every city and the missions, saving
-and loading on iOS, and controllers on hardware are still to be tested. reG2's
-3D sound option has no effect yet: OpenAL Soft is not built for iOS. See
+and loading on iOS, and controllers on hardware are still to be tested. See
 [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).
 
 ## Project map
@@ -205,7 +204,8 @@ and loading on iOS, and controllers on hardware are still to be tested. reG2's
   the SDL3 port, renderer, menus and saves TheftPad runs. Based on reG2.
 - [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam:
   the decompiled game code reG2 is built on.
-- [SDL](https://libsdl.org), [libbink](https://github.com/raynorpat/libbink),
+- [SDL](https://libsdl.org), [OpenAL Soft](https://github.com/kcat/openal-soft),
+  [libbink](https://github.com/raynorpat/libbink),
   [ENet](http://enet.bespin.org), [libarchive](https://github.com/libarchive/libarchive),
   [unshield](https://github.com/twogood/unshield), zlib and xz. See
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

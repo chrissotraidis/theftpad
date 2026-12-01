@@ -49,7 +49,7 @@ second, and a city takes minutes to start).
 
 - reG2's `deps.sh macos` ends with `lipo -verify_arch` taking two files, which
   this Xcode's `lipo` rejects (upstream, harmless: the libraries are built).
-- No OpenAL Soft on iOS yet: 2D sound only, reG2's 3D SOUND option has no effect.
+- OpenAL Soft (3D SOUND) loads on iOS; its sound is unheard on a device so far.
 - Reimporting or removing data from the three-dot menu closes the app (the engine
   is loaded once from the game folder).
 - The development Mac is a MacBook Air M2 (24 GB), not Excalibur; no physical

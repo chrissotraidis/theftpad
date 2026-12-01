@@ -11,9 +11,9 @@ Last updated: 2026-12-01
    start, with reG2's ambient occlusion pass alone taking several. Simulator
    runs prove function, never speed. `scripts/sim-seed-game-data.sh` turns
    ambient occlusion off for tests.
-3. **No 3D sound.** reG2 loads OpenAL Soft at run time for its 3D SOUND
-   option; it is not built for iOS yet, so the game uses its 2D mix. Music,
-   radio and effects play through SDL's CoreAudio output.
+3. **3D sound is only checked to load.** OpenAL Soft is built for iOS and
+   reG2's SOUND › 3D SOUND loads it ("3D sound: OpenAL Soft" in the log); how
+   it sounds needs a listen on a device.
 4. **Changing the game data closes the app.** reG2 runs from the game folder and
    is loaded once, so a reimport or removal from the three-dot menu ends with
    **Close TheftPad**; open it again to continue.

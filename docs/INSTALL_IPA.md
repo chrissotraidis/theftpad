@@ -1,14 +1,16 @@
 # Install the IPA
 
 `scripts/package-ios.sh` produces `dist/TheftPad-<version>-unsigned.ipa`: an
-arm64 app for iPhone and iPad (iOS 16 or later) with `SDL3.framework` and
-`reg2.framework`, and no game data, save, certificate or provisioning
-profile. It is for your own devices and is not distributed.
+arm64 app for iPhone and iPad (iOS 16 or later) with `SDL3.framework`,
+`reg2.framework` and `libopenal.1.dylib`, and no game data, save,
+certificate or provisioning profile. It is for your own devices and is not
+distributed.
 
 1. Build and package it ([`BUILDING.md`](BUILDING.md)), or build a signed
    copy directly with `TP_DEVELOPMENT_TEAM=<team-id> ./scripts/ios-build-app.sh device Debug`.
-2. Re-sign the IPA with your Apple identity, signing
-   `Frameworks/SDL3.framework` and `Frameworks/reg2.framework` along with the app.
+2. Re-sign the IPA with your Apple identity, signing everything in
+   `Frameworks` (`SDL3.framework`, `reg2.framework`, `libopenal.1.dylib`)
+   along with the app.
 3. Install it (`xcrun devicectl device install app`, Xcode's Devices window, or
    the sideloading tool you use).
 4. Open TheftPad and import your GTA2 copy: **Choose GTA2 Folder or File…**,
