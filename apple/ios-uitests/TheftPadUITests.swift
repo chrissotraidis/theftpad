@@ -140,4 +140,55 @@ final class TheftPadUITests: XCTestCase {
         pause(4)
         snapshot("23-share-log")
     }
+
+    private func waitForLabel(_ element: XCUIElement, _ label: String, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.label == label {
+                return true
+            }
+            pause(1)
+        }
+        return element.label == label
+    }
+
+    /// Driving through the touch controls. The game must start beside a parked car, as Residential does
+    /// (scripts/sim-play-city.sh ste).
+    func testDrivingByTouch() {
+        let fire = button("fire")
+        XCTAssertTrue(fire.waitForExistence(timeout: 60))
+        XCTAssertTrue(waitForLabel(fire, "FIRE", timeout: 60), "the city did not start")
+        pause(4)
+        snapshot("30-on-foot")
+        let enter = button("enter")
+        var driving = false
+        for attempt in 0..<4 where !driving {
+            if attempt > 0 {
+                // Closer to the cars parked to the west.
+                hold(app.otherElements["move"], towards: CGVector(dx: 0.0, dy: 0.5), seconds: 1.0)
+            }
+            enter.press(forDuration: 0.6)
+            driving = waitForLabel(enter, "EXIT", timeout: 15)
+        }
+        XCTAssertTrue(driving, "the player did not get into a car")
+        snapshot("31-in-car")
+        let gas = button("gas")
+        let brake = button("brake")
+        XCTAssertTrue(gas.exists && gas.isHittable, "GAS does not show while driving")
+        XCTAssertTrue(brake.exists && brake.isHittable, "BRAKE does not show while driving")
+        XCTAssertEqual(button("jump").label, "H-BRAKE")
+        // Full throttle: the last quarter of the GAS slider.
+        gas.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).press(forDuration: 3.0)
+        snapshot("32-after-gas")
+        hold(app.otherElements["move"], towards: CGVector(dx: 1.0, dy: 0.5), seconds: 1.5)
+        snapshot("33-after-steering")
+        brake.press(forDuration: 2.0)
+        button("jump").press(forDuration: 0.6)
+        snapshot("34-after-braking")
+        enter.press(forDuration: 0.6)
+        XCTAssertTrue(waitForLabel(enter, "ENTER", timeout: 20), "the player did not get out")
+        pause(2)
+        XCTAssertFalse(gas.isHittable, "GAS still shows on foot")
+        snapshot("35-on-foot-again")
+    }
 }
