@@ -204,6 +204,33 @@ final class TheftPadUITests: XCTestCase {
     }
 
     /// MeleePad's menu: the titled root, the four groups, and the Controls toggles at work.
+    /// Taps the three-dot menu, then each item of path in turn, retrying while a slow frame swallows a tap.
+    private func choose(_ path: [String]) {
+        let menu = button("TheftPadMenu")
+        for attempt in 0..<4 {
+            if attempt > 0 {
+                // Close whatever is half open before trying again.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
+                pause(2)
+            }
+            menu.tap()
+            var reached = true
+            for item in path {
+                let element = app.buttons[item].firstMatch
+                guard element.waitForExistence(timeout: 8) else {
+                    reached = false
+                    break
+                }
+                element.tap()
+                pause(1)
+            }
+            if reached {
+                return
+            }
+        }
+        XCTFail("could not choose \(path.joined(separator: " › "))")
+    }
+
     func testThreeDotMenuStructure() {
         enterGame()
         pause(4)
@@ -222,32 +249,35 @@ final class TheftPadUITests: XCTestCase {
         pause(3)
         XCTAssertTrue(control("aim").isHittable, "Aim Stick did not show the aim stick")
         snapshot("73-aim-stick-on")
-        menu.tap()
-        app.buttons["Controls"].firstMatch.tap()
-        pause(1)
-        app.buttons["Aim Stick"].firstMatch.tap()
+        choose(["Controls", "Aim Stick"])
         pause(3)
         XCTAssertFalse(control("aim").isHittable, "Aim Stick did not hide the aim stick")
-        menu.tap()
-        app.buttons["Game Data & Saves"].firstMatch.tap()
-        pause(2)
-        snapshot("74-menu-game-data")
-        app.buttons["Game Data & Saves"].firstMatch.tap()
+        choose(["Game Data & Saves"])
         pause(1)
+        snapshot("74-menu-game-data")
         XCUIApplication().coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
         pause(2)
-        menu.tap()
-        app.buttons["Help & About"].firstMatch.tap()
-        pause(2)
+        choose(["Help & About"])
+        pause(1)
         snapshot("75-menu-help")
         XCUIApplication().coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
         pause(2)
-        menu.tap()
-        pause(1)
-        app.buttons["Resume Game"].firstMatch.tap()
+        choose(["Resume Game"])
     }
 
     /// Default layouts on foot and in a car. Starts beside a parked car (scripts/sim-play-city.sh ste).
+    /// With reG2's TWIN STICK controls (port_controls = 1 in gta2_registry.ini): the aim stick shows on foot.
+    func testTwinStickShowsAimStick() {
+        let fire = button("fire")
+        XCTAssertTrue(fire.waitForExistence(timeout: 60))
+        XCTAssertTrue(waitForLabel(fire, "Fire", timeout: 60), "the city did not start")
+        pause(4)
+        XCTAssertNotNil(visibleFrames()["aim"], "TWIN STICK did not show the aim stick")
+        checkLayout("twin-stick")
+        hold(app.otherElements["aim"], towards: CGVector(dx: 1.0, dy: 0.5), seconds: 1.0)
+        snapshot("79-twin-stick-aimed")
+    }
+
     func testInterfaceLayout() {
         let fire = button("fire")
         XCTAssertTrue(fire.waitForExistence(timeout: 60))
@@ -324,22 +354,12 @@ final class TheftPadUITests: XCTestCase {
     func testLayoutEditorAndLeftHanded() {
         enterGame()
         pause(4)
-        let menu = button("TheftPadMenu")
-        menu.tap()
-        app.buttons["Controls"].firstMatch.tap()
-        pause(1)
-        app.buttons["Left-Handed Layout"].firstMatch.tap()
+        choose(["Controls", "Left-Handed Layout"])
         pause(3)
         checkLayout("left-handed")
-        menu.tap()
-        app.buttons["Controls"].firstMatch.tap()
-        pause(1)
-        app.buttons["Left-Handed Layout"].firstMatch.tap()
+        choose(["Controls", "Left-Handed Layout"])
         pause(2)
-        menu.tap()
-        app.buttons["Controls"].firstMatch.tap()
-        pause(1)
-        app.buttons["Touch Control Settings…"].firstMatch.tap()
+        choose(["Controls", "Touch Control Settings…"])
         pause(2)
         snapshot("76-touch-settings")
         let move = app.switches["Move controls"].firstMatch
@@ -347,7 +367,10 @@ final class TheftPadUITests: XCTestCase {
             app.otherElements["TouchControlSettings"].firstMatch.swipeUp()
         }
         let done = app.buttons["Finish moving touch controls"].firstMatch
-        move.press(forDuration: 0.3)
+        for _ in 0..<3 where !done.exists {
+            move.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8)
+            _ = done.waitForExistence(timeout: 8)
+        }
         XCTAssertTrue(done.waitForExistence(timeout: 10), "Move controls did not open the layout editor")
         snapshot("77-layout-editor")
         button("fire").tap()

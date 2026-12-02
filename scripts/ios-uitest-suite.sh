@@ -44,6 +44,14 @@ done
 "$ROOT/scripts/sim-play-city.sh" ste "$SIMULATOR" > /dev/null
 run testInterfaceLayout
 run testDrivingByTouch
+# reG2's TWIN STICK controls show the aim stick.
+REGISTRY="$(xcrun simctl get_app_container "$SIMULATOR" com.theftpad.TheftPad data)/Library/Application Support/TheftPad/GTA2/gta2_registry.ini"
+sed -i '' '/^port_controls = /d' "$REGISTRY"
+sed -i '' 's/^\[HKLM\\SOFTWARE\\DMA Design Ltd\\GTA2\\Screen\]$/&\
+port_controls = dword:00000001/' "$REGISTRY"
+run testTwinStickShowsAimStick
+REGISTRY="$(xcrun simctl get_app_container "$SIMULATOR" com.theftpad.TheftPad data)/Library/Application Support/TheftPad/GTA2/gta2_registry.ini"
+sed -i '' 's/^port_controls = dword:00000001/port_controls = dword:00000000/' "$REGISTRY"
 "$ROOT/scripts/sim-play-city.sh" off "$SIMULATOR" > /dev/null
 
 cat "$SUMMARY"
