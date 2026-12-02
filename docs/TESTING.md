@@ -70,6 +70,49 @@ OpenGL ES 3.0 "Apple Software Renderer".
 
 ## Remaining acceptance checks
 
+### Interface (2026-12-01)
+
+| Check | Devices | Result | Evidence |
+|---|---|---|---|
+| Three-dot menu: MeleePad's button, titled root, Controls / Game Data & Saves / Help & About, Aim Stick toggling the stick | iPhone 17 Pro | Pass | `testThreeDotMenuStructure` |
+| Every control at once (layout editor), right- and left-handed: ≥ 44 pt, inside the window, clear of reG2's HUD, no overlaps | iPad Pro 13-inch, iPhone 17 Pro, iPhone 17e | Pass | `testAllControlsLayout` |
+| On-foot and driving layouts in Residential, aim stick and pedals hidden on foot | iPhone 17 Pro, iPhone 17e | Pass | `testInterfaceLayout` |
+| Settings panel, layout editor, select and resize, left-handed mirror | iPhone 17 Pro | Pass | `testLayoutEditorAndLeftHanded` |
+| Whole suite (`scripts/ios-uitest-suite.sh`) | iPhone 17 Pro | see `build/uitest/suite-*.txt` | |
+
+Suite run of 1 Dec 2026 at `83e9b78`, iPhone 17 Pro: 11 of 12 passed;
+`testLayoutEditorAndLeftHanded` failed on a swallowed tap in the test, was
+fixed (press and wait for the editor) and passed alone afterwards.
+
+`docs/readme/theftpad-touch-layout.png` comes from `testAllControlsLayout` on
+the iPad Pro 13-inch Simulator through `scripts/readme-controls-image.py`, which
+keeps only the controls' frames over a plain background.
+
+Screenshots are in `build/uitest/<test>-<time>/` (ignored: they show game
+frames). The `testInterfaceLayout` run on the iPad Pro 13-inch Simulator times
+out in a city: its software renderer is too slow at that resolution for
+accessibility queries, so the iPad's in-city layout is covered by
+`testAllControlsLayout` (every control placed, from the start menu).
+
+### iPad hands-on checklist
+
+For the owner, on the iPad Pro 12.9-inch (M2), with the signed build:
+
+1. Install: `xcrun devicectl device install app --device <udid> build/ios-app/device/DerivedData/Build/Products/Debug-iphoneos/TheftPad.app`.
+2. Import: **Choose GTA2 Folder or File…** with the Steam folder (or a `.zip`), or
+   `./scripts/prepare-game-data.sh "ref/Grand Theft Auto 2" --device <udid>` and
+   **Import from TheftPad Folder**.
+3. Three-dot menu: opens over the game and pauses it; Resume Game; each submenu.
+4. On foot: floating move stick, fire, jump, weapons, horn, enter a car.
+5. Driving: accelerator slider pressure, brake and reverse, handbrake, steering
+   while holding the accelerator (two thumbs), exit.
+6. Aim stick: ••• › Controls › Aim Stick, and TWIN STICK in the game's OPTIONS ›
+   CONTROLS.
+7. Touch Control Settings: opacity, size, Move controls, left-handed, reset.
+8. Saves: SAVE AND QUIT, relaunch, LOAD GAME; a church save.
+9. A Bluetooth controller: the overlay hides, the game plays, disconnect.
+10. Home screen and back, Control Center, a 20-minute session for speed and heat.
+
 On the iPad Pro 12.9-inch (M2), then an iPhone:
 
 1. Import from Files (folder, `.zip`) and from the Import folder.

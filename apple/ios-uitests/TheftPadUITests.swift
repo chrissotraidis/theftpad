@@ -302,6 +302,14 @@ final class TheftPadUITests: XCTestCase {
             for identifier in gameplayControls {
                 XCTAssertNotNil(frames[identifier], "\(identifier) is missing from the layout editor")
             }
+            // For docs/readme: the controls' frames (scripts/readme-controls-image.py cuts them out of the
+            // screenshot, without the game behind them).
+            let window = app.windows.firstMatch.frame
+            let entries = (gameplayControls + ["TheftPadMenu"]).compactMap { id -> String? in
+                guard let f = frames[id] else { return nil }
+                return "\"\(id)\": [\(f.minX), \(f.minY), \(f.width), \(f.height)]"
+            }
+            print("TP-FRAMES {\"window\": [\(window.width), \(window.height)], \(entries.joined(separator: ", "))}")
             checkLayout(index == 0 ? "all-controls" : "all-controls-left-handed")
             app.buttons["Finish moving touch controls"].firstMatch.tap()
             pause(2)
@@ -338,13 +346,14 @@ final class TheftPadUITests: XCTestCase {
         for _ in 0..<3 where !move.isHittable {
             app.otherElements["TouchControlSettings"].firstMatch.swipeUp()
         }
-        move.tap()
-        pause(2)
+        let done = app.buttons["Finish moving touch controls"].firstMatch
+        move.press(forDuration: 0.3)
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "Move controls did not open the layout editor")
         snapshot("77-layout-editor")
         button("fire").tap()
         pause(1)
         snapshot("78-layout-editor-selected")
-        app.buttons["Finish moving touch controls"].firstMatch.tap()
+        done.tap()
         pause(2)
         app.buttons["Resume Game"].firstMatch.exists ? app.buttons["Resume Game"].firstMatch.tap() : ()
     }

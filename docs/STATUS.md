@@ -96,8 +96,22 @@ ES in software, a few frames a second).
 
 ## Next objective
 
-Install the signed build on the iPad Pro 12.9-inch (M2) and run the acceptance
-list in `docs/TESTING.md`. Without a device: build OpenAL Soft for iOS for
-reG2's 3D sound.
+## Interface review (docs/TOUCH-AND-MENU-GOAL-LOOP.md)
+
+Compared with MeleePad's `MeleePadGameOverlay.mm` and SunPad's overlay, 1 Dec 2026.
+
+| Item | MeleePad / SunPad | TheftPad now | Deliberate difference |
+|---|---|---|---|
+| Menu button | `UIButtonConfiguration`, capsule, dark 0.72 fill, 1 pt light stroke, bold `ellipsis`, fixed configuration | Same | — |
+| Menu | Titled `MeleePad · <version>`, grouped submenus with SF Symbols | `TheftPad · <version>`: Resume Game, Controls, Game Data & Saves, Help & About | No Display, cheats or online groups: reG2's own OPTIONS menu holds GTA2's display, sound and game settings |
+| Buttons | Round discs, family palette, 2 pt border, 0.92 pressed scale | Same, with SF Symbols instead of letters | MeleePad's buttons carry GameCube letters; GTA2 has no lettered buttons, so symbols name the actions |
+| Move stick | Floating by default | Floating by default, switchable | — |
+| Second stick | C-stick always shown | Aim stick hidden unless TWIN STICK or Aim Stick is on | GTA2's CLASSIC controls never use it |
+| Pressure trigger | Analog R slider | Accelerator slider, only while driving | — |
+| Settings panel | Header, close, rows, Move controls, Reset | Same rows for TheftPad's settings, beside the menu button | Render and C-stick rows removed; floating stick, aim stick, driving-only and left-handed rows added |
+| Layout editor | Drag, tap to resize, Done | Same, all controls shown while editing, left-handed mirror | — |
+| Haptics | Detent on the pressure trigger | Detent, and a light tap on every press | — |
+
+The owner's hands-on iPad test (`docs/TESTING.md`, iPad checklist).
 - **Pausing:** pause and resume hold Start until reG2's pause state changes
   (`setGamePaused:`), so the press lands at any frame rate.

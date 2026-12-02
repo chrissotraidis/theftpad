@@ -70,6 +70,8 @@ game data.
 
 The overlay is the one SunPad and MeleePad use, with GTA2's actions:
 
+![Every TheftPad touch control on iPad, as the layout editor shows them, without the game behind](docs/readme/theftpad-touch-layout.png)
+
 | | Control | Does |
 |---|---|---|
 | Left thumb | Move stick (floating: it centres where your thumb lands) | Walk, steer, move through menus |
