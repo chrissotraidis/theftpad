@@ -68,20 +68,24 @@ game data.
 
 ## Touch controls
 
-The overlay is the one SunPad and MeleePad use, with GTA2's actions:
+The overlay is MeleePad's, slot for slot: its stick, its A/B/X/Y cluster and
+colours, its L, R and START pills and its sizes, with GTA2's actions on the
+slots whose role they share and a symbol in place of each letter.
 
 ![Every TheftPad touch control on iPad, as the layout editor shows them, without the game behind](docs/readme/theftpad-touch-layout.png)
 
-| | Control | Does |
+| MeleePad slot | TheftPad control | Does |
 |---|---|---|
-| Left thumb | Move stick (floating: it centres where your thumb lands) | Walk, steer, move through menus |
-| | ⏸ and « above it | Pause, previous weapon |
-| Right thumb | Red target | Fire (✓ in menus) |
-| | Grey arrow | Jump (P: handbrake in a vehicle; back in menus) |
-| | Green car | Get in a vehicle (walking figure: get out) |
-| | Purple speaker | Horn |
-| | » at the top | Next weapon |
-| In a vehicle | Accelerator slider and brake | Touch further right for more throttle; the last quarter is full |
+| Main stick | Move stick (floating: it centres where your thumb lands) | Walk, steer, move through menus |
+| A, large green | Target | Fire (✓ in menus) |
+| B, red | Arrow | Jump (P: handbrake in a vehicle; back in menus) |
+| X, light | Car | Get in a vehicle (walking figure: get out) |
+| Y, light | Speaker | Horn |
+| L pill | « | Previous weapon |
+| R pill | » | Next weapon on foot |
+| START pill | ⏸ | Pause |
+| C-stick (yellow) | Aim stick | Off unless you turn it on (below) |
+| In a vehicle | Accelerator slider and purple brake, bottom right | Touch further right for more throttle; the last quarter is full |
 | Top right | **•••** | The menu; opening it pauses the game |
 
 The aim stick is off: GTA2's controls never need it. Turn it on with **•••
@@ -89,9 +93,9 @@ The aim stick is off: GTA2's controls never need it. Turn it on with **•••
 CONTROLS**, which shows it on foot and in vehicles with a roof gun.
 
 **••• › Controls › Touch Control Settings…** sets opacity and size, the
-floating stick, left-handed play, driving controls in vehicles only and hiding
-the overlay while a controller is connected. **Move controls** lets you drag
-and resize every control; iPhone and iPad layouts are saved apart.
+floating stick, left-handed play and hiding the overlay while a controller is
+connected. **Move controls** lets you drag and resize every control; iPhone
+and iPad layouts are saved apart.
 
 A controller works as soon as it connects, and the touch controls hide. The
 touch controls are themselves a gamepad to the game, so its own **OPTIONS ›

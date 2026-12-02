@@ -104,7 +104,7 @@ Compared with MeleePad's `MeleePadGameOverlay.mm` and SunPad's overlay, 1 Dec 20
 |---|---|---|---|
 | Menu button | `UIButtonConfiguration`, capsule, dark 0.72 fill, 1 pt light stroke, bold `ellipsis`, fixed configuration | Same | — |
 | Menu | Titled `MeleePad · <version>`, grouped submenus with SF Symbols | `TheftPad · <version>`: Resume Game, Controls, Game Data & Saves, Help & About | No Display, cheats or online groups: reG2's own OPTIONS menu holds GTA2's display, sound and game settings |
-| Buttons | Round discs, family palette, 2 pt border, 0.92 pressed scale | Same, with SF Symbols instead of letters | MeleePad's buttons carry GameCube letters; GTA2 has no lettered buttons, so symbols name the actions |
+| Buttons | Round discs, family palette, 2 pt border, 0.92 pressed scale | MeleePad's slots, sizes, colours and default positions (A/B/X/Y, L/R/START pills, sticks), with SF Symbols instead of letters | GTA2 has no lettered buttons, so symbols name the actions. On iPhone, L and START move from the top left (GTA2's respect bars) to above the move stick. MeleePad's Z slot is unused on foot; in a vehicle the brake and accelerator sit at the bottom right |
 | Move stick | Floating by default | Floating by default, switchable | — |
 | Second stick | C-stick always shown | Aim stick hidden unless TWIN STICK or Aim Stick is on | GTA2's CLASSIC controls never use it |
 | Pressure trigger | Analog R slider | Accelerator slider, only while driving | — |

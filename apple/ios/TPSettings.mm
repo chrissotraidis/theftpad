@@ -2,7 +2,6 @@
 
 static NSString *const TPHideOnControllerKey = @"TheftPadHideControlsOnController";
 static NSString *const TPLeftHandedKey = @"TheftPadLeftHanded";
-static NSString *const TPContextControlsKey = @"TheftPadContextControls";
 static NSString *const TPFloatingMoveStickKey = @"TheftPadFloatingMoveStick";
 static NSString *const TPAimStickKey = @"TheftPadAimStick";
 static NSString *const TPOpacityKey = @"TheftPadControlOpacity";
@@ -41,15 +40,6 @@ static NSString *TPDeviceClassKey(NSString *base) {
 
 - (void)setLeftHanded:(BOOL)value {
     [NSUserDefaults.standardUserDefaults setBool:value forKey:TPLeftHandedKey];
-}
-
-- (BOOL)contextControls {
-    NSNumber *value = [NSUserDefaults.standardUserDefaults objectForKey:TPContextControlsKey];
-    return value == nil ? YES : value.boolValue;
-}
-
-- (void)setContextControls:(BOOL)value {
-    [NSUserDefaults.standardUserDefaults setBool:value forKey:TPContextControlsKey];
 }
 
 - (BOOL)floatingMoveStick {

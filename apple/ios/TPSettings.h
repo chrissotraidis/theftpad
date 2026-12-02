@@ -12,7 +12,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property(nonatomic, assign) BOOL hideTouchControlsWhenControllerConnected;
 @property(nonatomic, assign) BOOL leftHanded;            // mirrors the layout
-@property(nonatomic, assign) BOOL contextControls;       // GAS and BRAKE only while driving
 @property(nonatomic, assign) BOOL floatingMoveStick;     // the move stick centres where the thumb lands
 @property(nonatomic, assign) BOOL aimStick;              // the aiming stick shown without TWIN STICK
 @property(nonatomic, assign) CGFloat controlOpacity;     // 0.25..1
