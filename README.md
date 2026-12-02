@@ -8,6 +8,7 @@
   <img alt="iOS and iPadOS 16+" src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-0A84FF?logo=apple">
   <img alt="Native ARM64" src="https://img.shields.io/badge/native-ARM64-30D158">
   <img alt="Built on reG2" src="https://img.shields.io/badge/engine-reG2-FF9F0A">
+  <img alt="Physical iPad not yet tested" src="https://img.shields.io/badge/physical%20iPad-not%20yet%20tested-8E8E93">
   <img alt="Game data not included" src="https://img.shields.io/badge/game%20data-not%20included-FF453A">
 </p>
 
@@ -15,7 +16,7 @@
   <a href="#get-theftpad"><strong>Get TheftPad</strong></a> ·
   <a href="#touch-controls">Touch controls</a> ·
   <a href="#current-status">Status</a> ·
-  <a href="docs/FAQ.md">FAQ</a>
+  <a href="#frequently-asked-questions">FAQ</a>
 </p>
 
 **Grand Theft Auto 2 on iPhone and iPad, running natively.** TheftPad brings
@@ -29,6 +30,11 @@ GTA2, compiled to ARM64 at the game's original 30 steps per second and drawn by
 reG2's OpenGL ES renderer at the screen's resolution. There is no emulator, JIT
 or streaming. TheftPad provides the iOS app, controls and integration. See
 [credits](#credits).
+
+> **AI disclosure:** TheftPad uses substantial AI assistance for code, tests,
+> documentation, debugging and maintenance. The maintainer reviews accepted
+> changes. Build, test and device records describe what was checked. Upstream
+> authors are not responsible for TheftPad-specific changes.
 
 ![TheftPad's first-launch screen asking for the GTA2 folder or file](docs/readme/theftpad-first-launch.png)
 
