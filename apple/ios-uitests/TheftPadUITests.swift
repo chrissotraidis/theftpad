@@ -40,11 +40,11 @@ final class TheftPadUITests: XCTestCase {
     private func enterGame() {
         let fire = button("fire")
         XCTAssertTrue(fire.waitForExistence(timeout: 30))
-        for _ in 0..<40 where fire.label != "FIRE" {
+        for _ in 0..<40 where fire.label != "Fire" {
             fire.press(forDuration: 0.6)
             pause(5)
         }
-        XCTAssertEqual(fire.label, "FIRE", "the game did not start")
+        XCTAssertEqual(fire.label, "Fire", "the game did not start")
     }
 
     private func hold(_ element: XCUIElement, towards offset: CGVector, seconds: TimeInterval) {
@@ -85,6 +85,11 @@ final class TheftPadUITests: XCTestCase {
         menu.tap()
         pause(12)
         snapshot("02-three-dot-menu")
+        let controls = app.buttons["Controls"].firstMatch
+        XCTAssertTrue(controls.waitForExistence(timeout: 15))
+        controls.tap()
+        pause(2)
+        snapshot("02b-controls-menu")
         let settings = app.buttons["Touch Control Settings…"].firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 15))
         settings.tap()
@@ -120,6 +125,8 @@ final class TheftPadUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 60))
         pause(5)
         menu.tap()
+        app.buttons["Help & About"].firstMatch.tap()
+        pause(1)
         app.buttons["About TheftPad"].firstMatch.tap()
         XCTAssertTrue(app.alerts["TheftPad"].waitForExistence(timeout: 15))
         snapshot("20-about")
@@ -136,9 +143,210 @@ final class TheftPadUITests: XCTestCase {
         backup.buttons["OK"].tap()
         pause(2)
         menu.tap()
+        app.buttons["Help & About"].firstMatch.tap()
+        pause(1)
         app.buttons["Share Diagnostic Log…"].firstMatch.tap()
         pause(4)
         snapshot("23-share-log")
+    }
+
+    // MARK: - Interface (docs/TOUCH-AND-MENU-GOAL-LOOP.md T1-T5)
+
+    private let gameplayControls = ["move", "aim", "fire", "jump", "enter", "horn", "prev", "next", "pause",
+                                    "brake", "gas"]
+
+    private func control(_ identifier: String) -> XCUIElement {
+        identifier == "move" || identifier == "aim" ? app.otherElements[identifier].firstMatch : button(identifier)
+    }
+
+    /// reG2's HUD on a wide screen, as fractions of the window: the respect bars at the top left, the multiplier,
+    /// money and lives at the top right.
+    private let hudZones = [CGRect(x: 0.0, y: 0.0, width: 0.22, height: 0.20),
+                            CGRect(x: 0.55, y: 0.0, width: 0.33, height: 0.15)]
+
+    /// The visible controls: at least 44 pt, inside the window, clear of reG2's HUD, overlapping neither each other
+    /// nor the menu button.
+    /// One accessibility snapshot for every frame: at software-rendered frame rates each query takes seconds.
+    private func visibleFrames() -> [String: CGRect] {
+        var frames: [String: CGRect] = [:]
+        guard let root = try? app.snapshot() else { return frames }
+        var pending: [XCUIElementSnapshot] = [root]
+        while let node = pending.popLast() {
+            if !node.identifier.isEmpty && !node.frame.isEmpty {
+                frames[node.identifier] = node.frame
+            }
+            pending.append(contentsOf: node.children)
+        }
+        return frames
+    }
+
+    private func checkLayout(_ name: String) {
+        let all = visibleFrames()
+        let window = app.windows.firstMatch.frame
+        let hud = hudZones.map { CGRect(x: window.width * $0.minX, y: window.height * $0.minY,
+                                        width: window.width * $0.width, height: window.height * $0.height) }
+        var frames: [(String, CGRect)] = [("menu", all["TheftPadMenu"] ?? .zero)]
+        for identifier in gameplayControls {
+            guard let frame = all[identifier] else { continue }
+            XCTAssertGreaterThanOrEqual(min(frame.width, frame.height), 44, "\(name): \(identifier) is under 44 pt")
+            XCTAssertTrue(window.contains(frame), "\(name): \(identifier) leaves the window")
+            for zone in hud {
+                XCTAssertFalse(frame.intersects(zone), "\(name): \(identifier) covers the HUD")
+            }
+            frames.append((identifier, frame))
+        }
+        for (i, a) in frames.enumerated() {
+            for b in frames[(i + 1)...] {
+                XCTAssertFalse(a.1.intersects(b.1), "\(name): \(a.0) overlaps \(b.0)")
+            }
+        }
+        snapshot("70-layout-\(name)")
+    }
+
+    /// MeleePad's menu: the titled root, the four groups, and the Controls toggles at work.
+    func testThreeDotMenuStructure() {
+        enterGame()
+        pause(4)
+        XCTAssertFalse(control("aim").isHittable, "the aim stick shows by default")
+        let menu = button("TheftPadMenu")
+        menu.tap()
+        pause(2)
+        snapshot("71-menu-root")
+        for item in ["Resume Game", "Controls", "Game Data & Saves", "Help & About"] {
+            XCTAssertTrue(app.buttons[item].firstMatch.waitForExistence(timeout: 10), "no \(item) in the menu")
+        }
+        app.buttons["Controls"].firstMatch.tap()
+        pause(2)
+        snapshot("72-menu-controls")
+        app.buttons["Aim Stick"].firstMatch.tap()
+        pause(3)
+        XCTAssertTrue(control("aim").isHittable, "Aim Stick did not show the aim stick")
+        snapshot("73-aim-stick-on")
+        menu.tap()
+        app.buttons["Controls"].firstMatch.tap()
+        pause(1)
+        app.buttons["Aim Stick"].firstMatch.tap()
+        pause(3)
+        XCTAssertFalse(control("aim").isHittable, "Aim Stick did not hide the aim stick")
+        menu.tap()
+        app.buttons["Game Data & Saves"].firstMatch.tap()
+        pause(2)
+        snapshot("74-menu-game-data")
+        app.buttons["Game Data & Saves"].firstMatch.tap()
+        pause(1)
+        XCUIApplication().coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
+        pause(2)
+        menu.tap()
+        app.buttons["Help & About"].firstMatch.tap()
+        pause(2)
+        snapshot("75-menu-help")
+        XCUIApplication().coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap()
+        pause(2)
+        menu.tap()
+        pause(1)
+        app.buttons["Resume Game"].firstMatch.tap()
+    }
+
+    /// Default layouts on foot and in a car. Starts beside a parked car (scripts/sim-play-city.sh ste).
+    func testInterfaceLayout() {
+        let fire = button("fire")
+        XCTAssertTrue(fire.waitForExistence(timeout: 60))
+        XCTAssertTrue(waitForLabel(fire, "Fire", timeout: 60), "the city did not start")
+        pause(4)
+        let onFoot = visibleFrames()
+        XCTAssertNil(onFoot["aim"], "the aim stick shows by default")
+        XCTAssertNil(onFoot["gas"], "GAS shows on foot")
+        checkLayout("on-foot")
+        let enter = button("enter")
+        var driving = false
+        for attempt in 0..<4 where !driving {
+            if attempt > 0 {
+                hold(app.otherElements["move"], towards: CGVector(dx: 0.0, dy: 0.5), seconds: 1.0)
+            }
+            enter.press(forDuration: 0.6)
+            driving = waitForLabel(enter, "Exit vehicle", timeout: 15)
+        }
+        XCTAssertTrue(driving, "the player did not get into a car")
+        pause(2)
+        checkLayout("driving")
+    }
+
+    /// Every control at once, aim stick and pedals included, as the layout editor shows them, right- and
+    /// left-handed. From the start menu, where the game draws little, so it also runs on the iPad Simulator.
+    func testAllControlsLayout() {
+        let menu = button("TheftPadMenu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 60))
+        pause(10)
+        for (index, mirrored) in [false, true].enumerated() {
+            if mirrored {
+                menu.tap()
+                app.buttons["Controls"].firstMatch.tap()
+                pause(1)
+                app.buttons["Left-Handed Layout"].firstMatch.tap()
+                pause(2)
+            }
+            menu.tap()
+            app.buttons["Controls"].firstMatch.tap()
+            pause(1)
+            app.buttons["Touch Control Settings…"].firstMatch.tap()
+            pause(2)
+            let move = app.switches["Move controls"].firstMatch
+            for _ in 0..<3 where !move.isHittable {
+                app.otherElements["TouchControlSettings"].firstMatch.swipeUp()
+            }
+            // Turning it on hides the panel and shows the editor's Done button.
+            let done = app.buttons["Finish moving touch controls"].firstMatch
+            move.press(forDuration: 0.3)
+            XCTAssertTrue(done.waitForExistence(timeout: 10), "Move controls did not open the layout editor")
+            let frames = visibleFrames()
+            for identifier in gameplayControls {
+                XCTAssertNotNil(frames[identifier], "\(identifier) is missing from the layout editor")
+            }
+            checkLayout(index == 0 ? "all-controls" : "all-controls-left-handed")
+            app.buttons["Finish moving touch controls"].firstMatch.tap()
+            pause(2)
+        }
+        menu.tap()
+        app.buttons["Controls"].firstMatch.tap()
+        pause(1)
+        app.buttons["Left-Handed Layout"].firstMatch.tap()
+    }
+
+    /// The layout editor and the left-handed mirror, from the Touch Control Settings panel.
+    func testLayoutEditorAndLeftHanded() {
+        enterGame()
+        pause(4)
+        let menu = button("TheftPadMenu")
+        menu.tap()
+        app.buttons["Controls"].firstMatch.tap()
+        pause(1)
+        app.buttons["Left-Handed Layout"].firstMatch.tap()
+        pause(3)
+        checkLayout("left-handed")
+        menu.tap()
+        app.buttons["Controls"].firstMatch.tap()
+        pause(1)
+        app.buttons["Left-Handed Layout"].firstMatch.tap()
+        pause(2)
+        menu.tap()
+        app.buttons["Controls"].firstMatch.tap()
+        pause(1)
+        app.buttons["Touch Control Settings…"].firstMatch.tap()
+        pause(2)
+        snapshot("76-touch-settings")
+        let move = app.switches["Move controls"].firstMatch
+        for _ in 0..<3 where !move.isHittable {
+            app.otherElements["TouchControlSettings"].firstMatch.swipeUp()
+        }
+        move.tap()
+        pause(2)
+        snapshot("77-layout-editor")
+        button("fire").tap()
+        pause(1)
+        snapshot("78-layout-editor-selected")
+        app.buttons["Finish moving touch controls"].firstMatch.tap()
+        pause(2)
+        app.buttons["Resume Game"].firstMatch.exists ? app.buttons["Resume Game"].firstMatch.tap() : ()
     }
 
     private func waitForLabel(_ element: XCUIElement, _ label: String, timeout: TimeInterval) -> Bool {
@@ -157,7 +365,7 @@ final class TheftPadUITests: XCTestCase {
     func testDrivingByTouch() {
         let fire = button("fire")
         XCTAssertTrue(fire.waitForExistence(timeout: 60))
-        XCTAssertTrue(waitForLabel(fire, "FIRE", timeout: 60), "the city did not start")
+        XCTAssertTrue(waitForLabel(fire, "Fire", timeout: 60), "the city did not start")
         pause(4)
         snapshot("30-on-foot")
         let enter = button("enter")
@@ -168,7 +376,7 @@ final class TheftPadUITests: XCTestCase {
                 hold(app.otherElements["move"], towards: CGVector(dx: 0.0, dy: 0.5), seconds: 1.0)
             }
             enter.press(forDuration: 0.6)
-            driving = waitForLabel(enter, "EXIT", timeout: 15)
+            driving = waitForLabel(enter, "Exit vehicle", timeout: 15)
         }
         XCTAssertTrue(driving, "the player did not get into a car")
         snapshot("31-in-car")
@@ -176,7 +384,7 @@ final class TheftPadUITests: XCTestCase {
         let brake = button("brake")
         XCTAssertTrue(gas.exists && gas.isHittable, "GAS does not show while driving")
         XCTAssertTrue(brake.exists && brake.isHittable, "BRAKE does not show while driving")
-        XCTAssertEqual(button("jump").label, "H-BRAKE")
+        XCTAssertEqual(button("jump").label, "Handbrake")
         // Full throttle: the last quarter of the GAS slider.
         gas.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).press(forDuration: 3.0)
         snapshot("32-after-gas")
@@ -186,7 +394,7 @@ final class TheftPadUITests: XCTestCase {
         button("jump").press(forDuration: 0.6)
         snapshot("34-after-braking")
         enter.press(forDuration: 0.6)
-        XCTAssertTrue(waitForLabel(enter, "ENTER", timeout: 20), "the player did not get out")
+        XCTAssertTrue(waitForLabel(enter, "Enter vehicle", timeout: 20), "the player did not get out")
         pause(2)
         XCTAssertFalse(gas.isHittable, "GAS still shows on foot")
         snapshot("35-on-foot-again")
@@ -218,10 +426,10 @@ final class TheftPadUITests: XCTestCase {
             fire.press(forDuration: 0.6)
             pause(5)
             snapshot("5\(step)-frontend")
-            if fire.label == "FIRE" {
+            if fire.label == "Fire" {
                 break
             }
         }
-        XCTAssertEqual(fire.label, "FIRE", "the saved game did not load")
+        XCTAssertEqual(fire.label, "Fire", "the saved game did not load")
     }
 }

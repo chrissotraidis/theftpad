@@ -13,15 +13,10 @@
 #include <algorithm>
 #include <cmath>
 
-// The control set: SunPad's sticks, buttons and pressure trigger, each bound to
-// the SDL gamepad input reG2 reads for that GTA2 action (compat/src/pad.cpp's
-// default pad bindings).
-typedef NS_ENUM(NSInteger, TPControlKind) {
-    TPControlKindStick,
-    TPControlKindButton,
-    TPControlKindTrigger,
-};
-
+// The touch controls of the owner's other ports (SunPad, MeleePad): round
+// discs with a symbol, two sticks and a pressure slider, each bound to the SDL
+// gamepad input reG2 reads for that GTA2 action (compat/src/pad.cpp's default
+// pad bindings).
 typedef NS_OPTIONS(NSUInteger, TPControlContext) {
     TPContextFrontend = 1 << 0,
     TPContextOnFoot = 1 << 1,
@@ -35,73 +30,112 @@ static CGFloat const TPTriggerDetentExit = 0.70;
 static CGFloat const TPTriggerAnalogMinimum = 0.25;
 static CGFloat const TPTriggerAnalogMaximum = 0.89;
 
-static CGRect TPFrameAtNormalizedCenter(CGRect safe, CGFloat x, CGFloat y, CGFloat width, CGFloat height) {
-    return CGRectMake(CGRectGetMinX(safe) + x * safe.size.width - width * 0.5,
-                      CGRectGetMinY(safe) + y * safe.size.height - height * 0.5, width, height);
-}
-
 static CGRect TPSafeArea(UIView *view) {
     return UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets);
 }
 
-#pragma mark - Stick (SunPadStickView)
+// The first of the names this system has: the pedal symbols arrived in iOS 17.
+static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
+    UIImageSymbolConfiguration *configuration =
+        [UIImageSymbolConfiguration configurationWithPointSize:pointSize weight:UIImageSymbolWeightBold];
+    for (NSString *name in names) {
+        UIImage *image = [UIImage systemImageNamed:name withConfiguration:configuration];
+        if (image != nil)
+            return image;
+    }
+    return nil;
+}
+
+#pragma mark - Stick (SunPadStickView, MeleePad's floating stick)
 
 @interface TPStickView : UIView
 @property(nonatomic, copy) void (^valueChanged)(float x, float y);
+/* Floating: the stick centres where the thumb lands, anywhere around its
+ * resting place (MeleePadFloatingStickView). */
+@property(nonatomic, assign) BOOL floating;
 - (void)applyBaseColor:(UIColor *)baseColor thumbColor:(UIColor *)thumbColor;
 - (void)reset;
 @end
 
 @implementation TPStickView {
+    UIView *_disc;
     UIView *_thumb;
+    UITouch *_touch;
+    CGPoint _anchor;
     float _valueX, _valueY;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.multipleTouchEnabled = NO;
-        self.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.12];
-        self.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.34].CGColor;
-        self.layer.borderWidth = 2.0;
+        self.clipsToBounds = NO;
+        _disc = [[UIView alloc] initWithFrame:CGRectZero];
+        _disc.userInteractionEnabled = NO;
+        _disc.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.68].CGColor;
+        _disc.layer.borderWidth = 2.0;
+        [self addSubview:_disc];
         _thumb = [[UIView alloc] initWithFrame:CGRectZero];
-        _thumb.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.32];
         _thumb.userInteractionEnabled = NO;
-        [self addSubview:_thumb];
+        [_disc addSubview:_thumb];
     }
     return self;
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    CGFloat side = std::min(self.bounds.size.width, self.bounds.size.height);
-    self.layer.cornerRadius = side * 0.5;
-    CGFloat thumbDiameter = side * 0.42;
-    _thumb.bounds = CGRectMake(0, 0, thumbDiameter, thumbDiameter);
-    _thumb.layer.cornerRadius = thumbDiameter * 0.5;
-    [self updateThumbCenter];
+    if (_touch != nil)
+        [self reset];
+    [self placeDisc];
 }
 
-- (void)updateThumbCenter {
-    CGFloat half = self.bounds.size.width * 0.5;
-    CGFloat maxTravel = half - _thumb.bounds.size.width * 0.5 - 3.0;
-    _thumb.center = CGPointMake(half + _valueX * maxTravel, half + _valueY * maxTravel);
+- (void)placeDisc {
+    CGFloat side = std::min(self.bounds.size.width, self.bounds.size.height);
+    _disc.bounds = CGRectMake(0, 0, side, side);
+    _disc.center = _touch != nil && self.floating ? _anchor
+                                                  : CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+    _disc.layer.cornerRadius = side * 0.5;
+    CGFloat thumb = side * 0.42;
+    _thumb.bounds = CGRectMake(0, 0, thumb, thumb);
+    _thumb.layer.cornerRadius = thumb * 0.5;
+    CGFloat travel = std::max<CGFloat>(0.0, (side - thumb) * 0.5 - 4.0);
+    _thumb.center = CGPointMake(side * 0.5 + _valueX * travel, side * 0.5 + _valueY * travel);
+    // At rest a floating stick shows where it lives, fainter; held, it shows
+    // where it is.
+    _disc.alpha = self.floating && _touch == nil ? 0.45 : 1.0;
 }
 
 - (void)applyBaseColor:(UIColor *)baseColor thumbColor:(UIColor *)thumbColor {
-    self.backgroundColor = baseColor;
+    _disc.backgroundColor = baseColor;
     _thumb.backgroundColor = thumbColor;
 }
 
+- (void)setFloating:(BOOL)floating {
+    if (_floating != floating)
+        [self reset];
+    _floating = floating;
+    [self placeDisc];
+}
+
+- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
+    if (!self.floating)
+        return [super pointInside:point withEvent:event];
+    // MeleePad's pickup zone around the resting place; buttons above keep
+    // their own touches.
+    return CGRectContainsPoint(CGRectInset(self.bounds, -self.bounds.size.width * 0.65,
+                                           -self.bounds.size.height * 0.45), point);
+}
+
 - (void)reset {
+    _touch = nil;
     _valueX = _valueY = 0.0f;
-    [self updateThumbCenter];
+    [self placeDisc];
     if (self.valueChanged)
         self.valueChanged(0.0f, 0.0f);
 }
 
-- (void)handleTouch:(UITouch *)touch {
+- (void)updateWithTouch:(UITouch *)touch {
     CGPoint p = [touch locationInView:self];
-    CGPoint center = CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
+    CGPoint center = self.floating ? _anchor : CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
     CGFloat radius = std::max<CGFloat>(1.0, std::min(self.bounds.size.width, self.bounds.size.height) * 0.5);
     CGFloat dx = (p.x - center.x) / radius;
     CGFloat dy = (p.y - center.y) / radius;
@@ -113,25 +147,31 @@ static CGRect TPSafeArea(UIView *view) {
     // SDL's sticks: positive Y is down, as in UIKit.
     _valueX = (float)dx;
     _valueY = (float)dy;
-    [self updateThumbCenter];
+    [self placeDisc];
     if (self.valueChanged)
         self.valueChanged(_valueX, _valueY);
 }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    [self handleTouch:touches.anyObject];
+    if (_touch != nil)
+        return;
+    _touch = touches.anyObject;
+    _anchor = [_touch locationInView:self];
+    [self updateWithTouch:_touch];
 }
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    [self handleTouch:touches.anyObject];
+    if (_touch != nil && [touches containsObject:_touch])
+        [self updateWithTouch:_touch];
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    [self reset];
+    if (_touch != nil && [touches containsObject:_touch])
+        [self reset];
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    [self reset];
+    [self touchesEnded:touches withEvent:event];
 }
 
 @end
@@ -142,13 +182,27 @@ static CGRect TPSafeArea(UIView *view) {
 @property(nonatomic, assign) SDL_GamepadButton gamepadButton;
 @property(nonatomic, assign) SDL_GamepadAxis triggerAxis; // SDL_GAMEPAD_AXIS_INVALID for a plain button
 @property(nonatomic, assign) TPControlContext contexts;
+@property(nonatomic, copy) NSArray<NSString *> *symbolNames;
 @end
 
 @implementation TPGameButton
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat side = std::min(self.bounds.size.width, self.bounds.size.height);
+    self.layer.cornerRadius = side * 0.5;
+    [self setImage:TPSymbol(self.symbolNames, std::max<CGFloat>(13.0, side * 0.36)) forState:UIControlStateNormal];
+}
+
+- (void)setSymbolNames:(NSArray<NSString *> *)symbolNames {
+    _symbolNames = [symbolNames copy];
+    [self setNeedsLayout];
+}
+
 @end
 
-/* GAS: SunPad's horizontal pressure slider for analog R, here reG2's analog
- * accelerator (the right trigger). */
+/* The accelerator: SunPad's horizontal pressure slider for analog R, here
+ * reG2's analog throttle (the right trigger). */
 @interface TPTriggerButton : TPGameButton
 @property(nonatomic, copy) void (^pressureChanged)(float pressure);
 - (void)resetState;
@@ -165,7 +219,6 @@ static CGRect TPSafeArea(UIView *view) {
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         _fillLayer = [CAShapeLayer layer];
-        _fillLayer.fillColor = [UIColor colorWithRed:0.10 green:0.67 blue:0.92 alpha:0.72].CGColor;
         [self.layer insertSublayer:_fillLayer atIndex:0];
         _detentLayer = [CAShapeLayer layer];
         _detentLayer.fillColor = UIColor.clearColor.CGColor;
@@ -293,12 +346,15 @@ static CGRect TPSafeArea(UIView *view) {
     TPStickView *_aimStick;
     NSMutableArray<TPGameButton *> *_buttons;
     NSMutableArray<UIGestureRecognizer *> *_editGestures;
+    UIImpactFeedbackGenerator *_pressFeedback;
 
     UIView *_settingsPanel;
     UISlider *_opacitySlider;
     UISlider *_sizeSlider;
     UISlider *_selectedSizeSlider;
     UISwitch *_hideControlsSwitch;
+    UISwitch *_floatingSwitch;
+    UISwitch *_aimStickSwitch;
     UISwitch *_leftHandedSwitch;
     UISwitch *_contextSwitch;
     UISwitch *_editLayoutSwitch;
@@ -314,6 +370,7 @@ static CGRect TPSafeArea(UIView *view) {
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.multipleTouchEnabled = YES;
+        _pressFeedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
         [self buildTouchControls];
         [self buildSettingsPanel];
         [self buildMenuButton];
@@ -332,7 +389,7 @@ static CGRect TPSafeArea(UIView *view) {
     return hit == self ? nil : hit;
 }
 
-#pragma mark - Three-dot menu
+#pragma mark - Three-dot menu (MeleePad's)
 
 - (void)buildMenuButton {
     _menuButton = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -340,20 +397,32 @@ static CGRect TPSafeArea(UIView *view) {
         [UIImageSymbolConfiguration configurationWithPointSize:19.0 weight:UIImageSymbolWeightBold];
     UIImage *ellipsis = [UIImage systemImageNamed:@"ellipsis" withConfiguration:symbol];
     [_menuButton setImage:ellipsis forState:UIControlStateNormal];
-    [_menuButton setImage:ellipsis forState:UIControlStateHighlighted];
-    _menuButton.tintColor = UIColor.whiteColor;
-    _menuButton.backgroundColor = [UIColor colorWithWhite:0.06 alpha:0.72];
-    _menuButton.layer.cornerRadius = 20.0;
-    _menuButton.layer.borderWidth = 1.0;
-    _menuButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.30].CGColor;
-    _menuButton.layer.masksToBounds = YES;
-    _menuButton.accessibilityLabel = @"Menu";
+    _menuButton.accessibilityLabel = @"TheftPad menu";
     _menuButton.accessibilityIdentifier = @"TheftPadMenu";
     _menuButton.showsMenuAsPrimaryAction = YES;
-    // As in SunPad, the menu is rebuilt when what it offers changes (here, a
-    // game starting or ending), and a game in progress pauses as it opens.
-    _menuButton.menu = [UIMenu menuWithTitle:@"TheftPad" children:[self menuElements]];
+    _menuButton.changesSelectionAsPrimaryAction = NO;
+
+    UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
+    configuration.image = ellipsis;
+    configuration.baseForegroundColor = UIColor.whiteColor;
+    configuration.contentInsets = NSDirectionalEdgeInsetsZero;
+    configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
+    background.backgroundColor = [UIColor colorWithWhite:0.06 alpha:0.72];
+    background.cornerRadius = 20.0;
+    background.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.30];
+    background.strokeWidth = 1.0;
+    configuration.background = background;
+    // One circular appearance through the menu's transition: otherwise iPadOS
+    // can draw a rectangular selected state while the menu closes.
+    _menuButton.automaticallyUpdatesConfiguration = NO;
+    _menuButton.configuration = configuration;
+    _menuButton.tintColor = UIColor.whiteColor;
+    _menuButton.backgroundColor = UIColor.clearColor;
+
+    // A game in progress pauses as the menu opens.
     [_menuButton addTarget:self action:@selector(pauseForMenu) forControlEvents:UIControlEventMenuActionTriggered];
+    [self refreshMenu];
     [self addSubview:_menuButton];
 }
 
@@ -375,8 +444,30 @@ static CGRect TPSafeArea(UIView *view) {
         [[TPVirtualPad sharedPad] holdButton:SDL_GAMEPAD_BUTTON_START until:settled timeout:2.0];
 }
 
+- (void)refreshMenu {
+    NSString *version = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    _menuButton.menu = [UIMenu menuWithTitle:[NSString stringWithFormat:@"TheftPad · %@", version]
+                                    children:[self menuElements]];
+}
+
+- (UIAction *)toggleTitled:(NSString *)title symbol:(NSString *)symbol on:(BOOL)on
+                    change:(void (^)(BOOL on))change {
+    __weak TPGameOverlay *weakSelf = self;
+    UIAction *action = [UIAction actionWithTitle:title image:[UIImage systemImageNamed:symbol] identifier:nil
+                                         handler:^(__kindof UIAction *a) {
+        (void)a;
+        change(!on);
+        [weakSelf refreshMenu];
+        [weakSelf syncSettingsPanel];
+        [weakSelf setNeedsLayout];
+    }];
+    action.state = on ? UIMenuElementStateOn : UIMenuElementStateOff;
+    return action;
+}
+
 - (NSArray<UIMenuElement *> *)menuElements {
     __weak TPGameOverlay *weakSelf = self;
+    TPSettings *settings = TPSettings.sharedSettings;
     NSMutableArray<UIMenuElement *> *elements = [NSMutableArray array];
     if (_gameState & REG2_STATE_IN_GAME) {
         [elements addObject:[UIAction actionWithTitle:@"Resume Game"
@@ -386,14 +477,34 @@ static CGRect TPSafeArea(UIView *view) {
             [weakSelf setGamePaused:NO];
         }]];
     }
-    [elements addObject:[UIAction actionWithTitle:@"Touch Control Settings…"
-                                            image:[UIImage systemImageNamed:@"hand.draw"]
-                                       identifier:nil handler:^(__kindof UIAction *action) {
-        (void)action;
-        [weakSelf toggleSettingsPanel];
-    }]];
+    [elements addObject:[UIMenu menuWithTitle:@"Controls"
+                                        image:[UIImage systemImageNamed:@"gamecontroller"]
+                                   identifier:nil options:0 children:@[
+        [UIAction actionWithTitle:@"Touch Control Settings…"
+                            image:[UIImage systemImageNamed:@"hand.draw"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf toggleSettingsPanel];
+        }],
+        [self toggleTitled:@"Aim Stick" symbol:@"scope" on:settings.aimStick change:^(BOOL on) {
+            TPSettings.sharedSettings.aimStick = on;
+        }],
+        [self toggleTitled:@"Floating Move Stick" symbol:@"hand.point.up.left" on:settings.floatingMoveStick
+                    change:^(BOOL on) {
+            TPSettings.sharedSettings.floatingMoveStick = on;
+        }],
+        [self toggleTitled:@"Left-Handed Layout" symbol:@"arrow.left.and.right" on:settings.leftHanded
+                    change:^(BOOL on) {
+            TPSettings.sharedSettings.leftHanded = on;
+        }],
+        [self toggleTitled:@"Hide Touch Controls With a Controller" symbol:@"eye.slash"
+                        on:settings.hideTouchControlsWhenControllerConnected change:^(BOOL on) {
+            TPSettings.sharedSettings.hideTouchControlsWhenControllerConnected = on;
+            [weakSelf applyControllerVisibility];
+        }],
+    ]]];
     [elements addObject:[UIMenu menuWithTitle:@"Game Data & Saves"
-                                        image:[UIImage systemImageNamed:@"externaldrive"]
+                                        image:[UIImage systemImageNamed:@"internaldrive"]
                                    identifier:nil options:0 children:@[
         [UIAction actionWithTitle:@"Import or Reimport Game Data…"
                             image:[UIImage systemImageNamed:@"arrow.triangle.2.circlepath"]
@@ -420,18 +531,22 @@ static CGRect TPSafeArea(UIView *view) {
             [weakSelf.delegate gameOverlayRequestsGameDataRemoval:weakSelf];
         }],
     ]]];
-    [elements addObject:[UIAction actionWithTitle:@"Share Diagnostic Log…"
-                                            image:[UIImage systemImageNamed:@"doc.text.magnifyingglass"]
-                                       identifier:nil handler:^(__kindof UIAction *action) {
-        (void)action;
-        [weakSelf.delegate gameOverlayRequestsDiagnosticLog:weakSelf];
-    }]];
-    [elements addObject:[UIAction actionWithTitle:@"About TheftPad"
-                                            image:[UIImage systemImageNamed:@"info.circle"]
-                                       identifier:nil handler:^(__kindof UIAction *action) {
-        (void)action;
-        [weakSelf.delegate gameOverlayRequestsAbout:weakSelf];
-    }]];
+    [elements addObject:[UIMenu menuWithTitle:@"Help & About"
+                                        image:[UIImage systemImageNamed:@"questionmark.circle"]
+                                   identifier:nil options:0 children:@[
+        [UIAction actionWithTitle:@"Share Diagnostic Log…"
+                            image:[UIImage systemImageNamed:@"doc.text.magnifyingglass"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf.delegate gameOverlayRequestsDiagnosticLog:weakSelf];
+        }],
+        [UIAction actionWithTitle:@"About TheftPad"
+                            image:[UIImage systemImageNamed:@"info.circle"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+            (void)action;
+            [weakSelf.delegate gameOverlayRequestsAbout:weakSelf];
+        }],
+    ]]];
     return elements;
 }
 
@@ -450,25 +565,35 @@ static CGRect TPSafeArea(UIView *view) {
     [_aimStick applyBaseColor:[UIColor colorWithRed:0.91 green:0.66 blue:0.08 alpha:0.90]
                    thumbColor:[UIColor colorWithRed:1.00 green:0.84 blue:0.25 alpha:0.98]];
 
+    // SunPad and MeleePad's palette: A green, B red, X and Y light, Z purple.
     UIColor *red = [UIColor colorWithRed:0.78 green:0.10 blue:0.13 alpha:0.92];
     UIColor *green = [UIColor colorWithRed:0.08 green:0.56 blue:0.29 alpha:0.92];
     UIColor *light = [UIColor colorWithWhite:0.72 alpha:0.92];
     UIColor *purple = [UIColor colorWithRed:0.38 green:0.18 blue:0.58 alpha:0.94];
     UIColor *dark = [UIColor colorWithWhite:0.22 alpha:0.88];
-    [self addButton:@"fire" title:@"FIRE" button:SDL_GAMEPAD_BUTTON_SOUTH fill:red contexts:TPContextAlways];
-    [self addButton:@"jump" title:@"JUMP" button:SDL_GAMEPAD_BUTTON_EAST fill:light contexts:TPContextAlways];
-    [self addButton:@"enter" title:@"ENTER" button:SDL_GAMEPAD_BUTTON_NORTH fill:green contexts:TPContextGame];
-    [self addButton:@"horn" title:@"HORN" button:SDL_GAMEPAD_BUTTON_WEST fill:purple contexts:TPContextGame];
-    [self addButton:@"prev" title:@"◀ WPN" button:SDL_GAMEPAD_BUTTON_LEFT_SHOULDER fill:dark contexts:TPContextGame];
-    [self addButton:@"next" title:@"WPN ▶" button:SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER fill:dark contexts:TPContextGame];
-    [self addButton:@"pause" title:@"❚❚" button:SDL_GAMEPAD_BUTTON_START fill:dark contexts:TPContextAlways];
-    [self addButton:@"brake" title:@"BRAKE" button:SDL_GAMEPAD_BUTTON_INVALID fill:dark contexts:TPContextDriving];
+    [self addButton:@"fire" label:@"Fire" button:SDL_GAMEPAD_BUTTON_SOUTH fill:red contexts:TPContextAlways];
+    [self addButton:@"jump" label:@"Jump" button:SDL_GAMEPAD_BUTTON_EAST fill:light contexts:TPContextAlways];
+    [self addButton:@"enter" label:@"Enter vehicle" button:SDL_GAMEPAD_BUTTON_NORTH fill:green
+           contexts:TPContextGame];
+    [self addButton:@"horn" label:@"Horn" button:SDL_GAMEPAD_BUTTON_WEST fill:purple contexts:TPContextGame];
+    [self addButton:@"prev" label:@"Previous weapon" button:SDL_GAMEPAD_BUTTON_LEFT_SHOULDER fill:dark
+           contexts:TPContextGame];
+    [self addButton:@"next" label:@"Next weapon" button:SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER fill:dark
+           contexts:TPContextGame];
+    [self addButton:@"pause" label:@"Pause" button:SDL_GAMEPAD_BUTTON_START fill:dark contexts:TPContextGame];
+    [self addButton:@"brake" label:@"Brake" button:SDL_GAMEPAD_BUTTON_INVALID fill:dark contexts:TPContextDriving];
     [self buttonWithIdentifier:@"brake"].triggerAxis = SDL_GAMEPAD_AXIS_LEFT_TRIGGER;
+    [self buttonWithIdentifier:@"prev"].symbolNames = @[@"chevron.left.2"];
+    [self buttonWithIdentifier:@"next"].symbolNames = @[@"chevron.right.2"];
+    [self buttonWithIdentifier:@"pause"].symbolNames = @[@"pause.fill"];
+    [self buttonWithIdentifier:@"horn"].symbolNames = @[@"speaker.wave.2.fill"];
+    [self buttonWithIdentifier:@"brake"].symbolNames = @[@"pedal.brake.fill", @"minus.circle.fill"];
 
     TPTriggerButton *gas = [TPTriggerButton buttonWithType:UIButtonTypeSystem];
     gas.gamepadButton = SDL_GAMEPAD_BUTTON_INVALID;
-    [self configureButton:gas identifier:@"gas" title:@"GAS" fill:dark contexts:TPContextDriving];
+    [self configureButton:gas identifier:@"gas" label:@"Accelerator" fill:dark contexts:TPContextDriving];
     gas.triggerAxis = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    gas.symbolNames = @[@"pedal.accelerator.fill", @"plus.circle.fill"];
     __weak TPGameOverlay *weakSelf = self;
     gas.pressureChanged = ^(float pressure) {
         [weakSelf triggerChanged:SDL_GAMEPAD_AXIS_RIGHT_TRIGGER value:pressure];
@@ -480,6 +605,7 @@ static CGRect TPSafeArea(UIView *view) {
     TPStickView *stick = [[TPStickView alloc] initWithFrame:CGRectMake(0, 0, 128, 128)];
     stick.accessibilityIdentifier = identifier;
     stick.accessibilityLabel = label;
+    stick.isAccessibilityElement = YES;
     __weak TPGameOverlay *weakSelf = self;
     stick.valueChanged = ^(float x, float y) {
         [weakSelf stickChangedAxisX:axisX y:axisY valueX:x valueY:y];
@@ -489,35 +615,28 @@ static CGRect TPSafeArea(UIView *view) {
     return stick;
 }
 
-- (void)addButton:(NSString *)identifier title:(NSString *)title button:(SDL_GamepadButton)gamepadButton
+- (void)addButton:(NSString *)identifier label:(NSString *)label button:(SDL_GamepadButton)gamepadButton
              fill:(UIColor *)fill contexts:(TPControlContext)contexts {
     TPGameButton *button = [TPGameButton buttonWithType:UIButtonTypeSystem];
     button.gamepadButton = gamepadButton;
-    [self configureButton:button identifier:identifier title:title fill:fill contexts:contexts];
+    [self configureButton:button identifier:identifier label:label fill:fill contexts:contexts];
     [button addTarget:self action:@selector(buttonDown:) forControlEvents:UIControlEventTouchDown];
     [button addTarget:self action:@selector(buttonUp:)
      forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
 }
 
-- (void)configureButton:(TPGameButton *)button identifier:(NSString *)identifier title:(NSString *)title
+- (void)configureButton:(TPGameButton *)button identifier:(NSString *)identifier label:(NSString *)label
                    fill:(UIColor *)fill contexts:(TPControlContext)contexts {
     button.triggerAxis = SDL_GAMEPAD_AXIS_INVALID;
     button.contexts = contexts;
-    [button setTitle:title forState:UIControlStateNormal];
     CGFloat white = 0.0;
     BOOL lightFill = [fill getWhite:&white alpha:NULL] && white > 0.5;
-    [button setTitleColor:lightFill ? [UIColor colorWithWhite:0.12 alpha:1.0] : UIColor.whiteColor
-                 forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightBold];
-    button.titleLabel.adjustsFontSizeToFitWidth = YES;
-    button.titleLabel.minimumScaleFactor = 0.6;
+    button.tintColor = lightFill ? [UIColor colorWithWhite:0.12 alpha:1.0] : UIColor.whiteColor;
     button.backgroundColor = fill;
-    button.layer.cornerRadius = 28.0;
     button.layer.borderWidth = 2.0;
     button.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.36].CGColor;
     button.accessibilityIdentifier = identifier;
-    button.accessibilityLabel = title;
-    button.exclusiveTouch = NO;
+    button.accessibilityLabel = label;
     [_buttons addObject:button];
     [self addSubview:button];
     [self addEditGesturesToControl:button];
@@ -547,6 +666,7 @@ static CGRect TPSafeArea(UIView *view) {
     if (_editingLayout)
         return;
     button.transform = CGAffineTransformMakeScale(0.92, 0.92);
+    [_pressFeedback impactOccurred];
     if (button.triggerAxis != SDL_GAMEPAD_AXIS_INVALID)
         [[TPVirtualPad sharedPad] setAxis:button.triggerAxis value:1.0f];
     else
@@ -579,9 +699,8 @@ static CGRect TPSafeArea(UIView *view) {
 - (void)updateForGameState:(int)state {
     if (state == _gameState)
         return;
-    BOOL contextChanged = (state & (REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND)) !=
-                          (_gameState & (REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND));
-    if (!contextChanged) {
+    int shown = REG2_STATE_IN_GAME | REG2_STATE_DRIVING | REG2_STATE_FRONTEND | REG2_STATE_AIMS;
+    if ((state & shown) == (_gameState & shown)) {
         _gameState = state;
         return;
     }
@@ -590,25 +709,28 @@ static CGRect TPSafeArea(UIView *view) {
     }];
 }
 
-/* Labels follow what the buttons do in reG2: menu keys in the start menu,
- * vehicle actions while driving. */
+/* Symbols follow what the buttons do in reG2: menu keys in the start menu,
+ * vehicle actions while driving. VoiceOver reads the same actions. */
 - (void)applyContextForState:(int)state {
     BOOL gameChanged = (state & REG2_STATE_IN_GAME) != (_gameState & REG2_STATE_IN_GAME);
     _gameState = state;
     if (gameChanged && _menuButton != nil)
-        _menuButton.menu = [UIMenu menuWithTitle:@"TheftPad" children:[self menuElements]];
+        [self refreshMenu];
     BOOL driving = (state & REG2_STATE_DRIVING) != 0;
     BOOL menus = !(state & REG2_STATE_IN_GAME);
-    [self retitleButton:@"fire" title:menus ? @"OK" : @"FIRE"];
-    [self retitleButton:@"jump" title:menus ? @"BACK" : driving ? @"H-BRAKE" : @"JUMP"];
-    [self retitleButton:@"enter" title:driving ? @"EXIT" : @"ENTER"];
+    [self setButton:@"fire" symbols:menus ? @[@"checkmark"] : @[@"scope"] label:menus ? @"OK" : @"Fire"];
+    [self setButton:@"jump"
+            symbols:menus ? @[@"arrow.uturn.backward"] : driving ? @[@"parkingsign"] : @[@"arrow.up"]
+              label:menus ? @"Back" : driving ? @"Handbrake" : @"Jump"];
+    [self setButton:@"enter" symbols:driving ? @[@"figure.walk"] : @[@"car.fill"]
+              label:driving ? @"Exit vehicle" : @"Enter vehicle"];
     [self updateControlAppearance];
 }
 
-- (void)retitleButton:(NSString *)identifier title:(NSString *)title {
+- (void)setButton:(NSString *)identifier symbols:(NSArray<NSString *> *)symbols label:(NSString *)label {
     TPGameButton *button = [self buttonWithIdentifier:identifier];
-    [button setTitle:title forState:UIControlStateNormal];
-    button.accessibilityLabel = title;
+    button.symbolNames = symbols;
+    button.accessibilityLabel = label;
 }
 
 - (TPControlContext)currentContext {
@@ -617,11 +739,21 @@ static CGRect TPSafeArea(UIView *view) {
     return (_gameState & REG2_STATE_DRIVING) ? TPContextDriving : TPContextOnFoot;
 }
 
+/* The aiming stick serves only TWIN STICK (reG2's CONTROLS), or the player's
+ * choice in the three-dot menu. */
+- (BOOL)aimStickWanted {
+    return (_gameState & REG2_STATE_IN_GAME) &&
+           ((_gameState & REG2_STATE_AIMS) || TPSettings.sharedSettings.aimStick);
+}
+
 - (BOOL)controlVisibleInContext:(UIView *)control {
-    if (_editingLayout || ![control isKindOfClass:TPGameButton.class])
-        return control != _aimStick || [self currentContext] != TPContextFrontend || _editingLayout;
-    TPGameButton *button = (TPGameButton *)control;
-    TPControlContext contexts = button.contexts;
+    if (_editingLayout)
+        return YES;
+    if (control == _aimStick)
+        return [self aimStickWanted];
+    if (![control isKindOfClass:TPGameButton.class])
+        return YES;
+    TPControlContext contexts = ((TPGameButton *)control).contexts;
     if (!TPSettings.sharedSettings.contextControls && (contexts & TPContextDriving))
         contexts |= TPContextOnFoot;
     return (contexts & [self currentContext]) != 0;
@@ -629,61 +761,54 @@ static CGRect TPSafeArea(UIView *view) {
 
 #pragma mark - Layout
 
+/* Default places, as fractions of the safe area. Both device classes keep the
+ * controls off reG2's HUD: the respect bars at the top left, the multiplier,
+ * money and lives at the top right, the area names at the top centre and the
+ * messages above the bottom centre. */
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect safe = TPSafeArea(self);
-    // SunPad's landscape layout math: a reference 800x380 area on phones and a
-    // fixed larger set on iPads (width >= 1000).
     BOOL pad = self.traitCollection.userInterfaceIdiom == UIUserInterfaceIdiomPad && safe.size.width >= 1000.0;
-    CGFloat baseScale = pad ? 1.0 : std::min<CGFloat>(1.0, std::min(safe.size.width / 800.0, safe.size.height / 380.0));
-    CGFloat controlScale = TPSettings.sharedSettings.controlSizeScale;
-    CGFloat stick = (pad ? 176.0 : 128.0 * baseScale) * controlScale;
-    CGFloat aim = (pad ? 150.0 : 108.0 * baseScale) * controlScale;
-    CGFloat large = (pad ? 96.0 : 72.0 * baseScale) * controlScale;
-    CGFloat medium = (pad ? 76.0 : 58.0 * baseScale) * controlScale;
-    CGFloat small = (pad ? 60.0 : 46.0 * baseScale) * controlScale;
-    CGFloat shoulder = (pad ? 118.0 : 92.0 * baseScale) * controlScale;
-    CGFloat trigger = (pad ? 210.0 : 150.0 * baseScale) * controlScale;
+    CGFloat baseScale = pad ? 1.0 : std::min<CGFloat>(1.0, std::min(safe.size.width / 760.0, safe.size.height / 360.0));
+    CGFloat scale = baseScale * TPSettings.sharedSettings.controlSizeScale;
+    CGFloat stick = (pad ? 176.0 : 132.0) * scale;
+    CGFloat aim = (pad ? 148.0 : 112.0) * scale;
+    CGFloat large = (pad ? 96.0 : 76.0) * scale;
+    CGFloat medium = (pad ? 72.0 : 58.0) * scale;
+    CGFloat small = (pad ? 58.0 : 48.0) * scale;
+    CGFloat pillWidth = (pad ? 96.0 : 80.0) * scale;
+    CGFloat gasWidth = (pad ? 190.0 : 150.0) * scale;
 
-    // Left thumb: movement and steering, weapon back, brake. Right thumb: the
-    // aiming stick and the actions around it, weapon forward, gas.
-    [self placeControl:_moveStick identifier:@"move"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.13, 0.74, stick, stick)];
-    [self placeControl:_aimStick identifier:@"aim"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.70, 0.80, aim, aim)];
-    [self placeControl:[self buttonWithIdentifier:@"fire"] identifier:@"fire"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.90, 0.78, large, large)];
-    [self placeControl:[self buttonWithIdentifier:@"jump"] identifier:@"jump"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.83, 0.58, medium, medium)];
-    [self placeControl:[self buttonWithIdentifier:@"enter"] identifier:@"enter"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.93, 0.50, medium, medium)];
-    [self placeControl:[self buttonWithIdentifier:@"horn"] identifier:@"horn"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.79, 0.39, small, small)];
-    [self placeControl:[self buttonWithIdentifier:@"prev"] identifier:@"prev"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.09, 0.30, shoulder, small)];
-    [self placeControl:[self buttonWithIdentifier:@"next"] identifier:@"next"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.88, 0.25, shoulder, small)];
-    [self placeControl:[self buttonWithIdentifier:@"brake"] identifier:@"brake"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.31, 0.86, shoulder, medium)];
-    [self placeControl:[self buttonWithIdentifier:@"gas"] identifier:@"gas"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.53, 0.86, trigger, medium)];
-    [self placeControl:[self buttonWithIdentifier:@"pause"] identifier:@"pause"
-          defaultFrame:TPFrameAtNormalizedCenter(safe, 0.06, 0.10, small, small)];
-
-    for (TPGameButton *button in _buttons) {
-        button.layer.cornerRadius = std::min(button.bounds.size.width, button.bounds.size.height) * 0.5;
-    }
+    // Left thumb: the move stick, with PAUSE and the previous weapon in a row
+    // above it, below the respect bars. Right thumb: FIRE and JUMP, the
+    // pedals below them, ENTER and HORN above, the next weapon under the
+    // money and lives.
+    _moveStick.floating = TPSettings.sharedSettings.floatingMoveStick && !_editingLayout;
+    [self place:_moveStick at:CGPointMake(0.15, 0.72) size:CGSizeMake(stick, stick)];
+    [self place:[self buttonWithIdentifier:@"pause"] at:CGPointMake(0.05, 0.36) size:CGSizeMake(small, small)];
+    [self place:[self buttonWithIdentifier:@"prev"] at:CGPointMake(0.17, 0.36) size:CGSizeMake(pillWidth, small)];
+    [self place:_aimStick at:CGPointMake(0.61, 0.66) size:CGSizeMake(aim, aim)];
+    [self place:[self buttonWithIdentifier:@"fire"] at:CGPointMake(0.90, 0.69) size:CGSizeMake(large, large)];
+    [self place:[self buttonWithIdentifier:@"jump"] at:CGPointMake(0.77, 0.67) size:CGSizeMake(medium, medium)];
+    [self place:[self buttonWithIdentifier:@"enter"] at:CGPointMake(0.92, 0.48) size:CGSizeMake(medium, medium)];
+    [self place:[self buttonWithIdentifier:@"horn"] at:CGPointMake(0.80, 0.48) size:CGSizeMake(small, small)];
+    // Low enough to clear the respect bars when the left-handed layout mirrors it.
+    [self place:[self buttonWithIdentifier:@"next"] at:CGPointMake(0.91, 0.29) size:CGSizeMake(pillWidth, small)];
+    [self place:[self buttonWithIdentifier:@"brake"] at:CGPointMake(0.63, 0.91) size:CGSizeMake(small, small)];
+    [self place:[self buttonWithIdentifier:@"gas"] at:CGPointMake(0.85, 0.91) size:CGSizeMake(gasWidth, small)];
 
     CGFloat menuSide = 40.0;
     CGFloat menuInset = 12.0;
     _menuButton.frame = CGRectMake(CGRectGetMaxX(safe) - menuSide - menuInset, CGRectGetMinY(safe) + menuInset,
                                    menuSide, menuSide);
-    CGFloat panelWidth = MIN(360.0, CGRectGetWidth(safe) - 32.0);
-    CGFloat panelHeight = MIN(430.0, CGRectGetHeight(safe) - 72.0);
-    _settingsPanel.frame = CGRectMake(CGRectGetMaxX(safe) - panelWidth - 12.0, CGRectGetMinY(safe) + 60.0,
-                                      panelWidth, panelHeight);
+    // Beside the menu button, as tall as the screen allows: on an iPhone in
+    // landscape every row still fits or scrolls.
+    CGFloat panelWidth = MIN(380.0, CGRectGetWidth(safe) - menuSide - 3.0 * menuInset);
+    CGFloat panelHeight = MIN(470.0, CGRectGetHeight(safe) - 2.0 * menuInset);
+    _settingsPanel.frame = CGRectMake(CGRectGetMaxX(safe) - menuSide - 2.0 * menuInset - panelWidth,
+                                      CGRectGetMinY(safe) + menuInset, panelWidth, panelHeight);
     CGFloat editorWidth = MIN(560.0, CGRectGetWidth(safe) - 24.0);
-    _editorBar.frame = CGRectMake(CGRectGetMidX(safe) - editorWidth * 0.5, CGRectGetMaxY(safe) - 72.0,
+    _editorBar.frame = CGRectMake(CGRectGetMidX(safe) - editorWidth * 0.5, CGRectGetMidY(safe) - 30.0,
                                   editorWidth, 60.0);
     [self updateControlAppearance];
     [self bringSubviewToFront:_settingsPanel];
@@ -691,19 +816,18 @@ static CGRect TPSafeArea(UIView *view) {
     [self bringSubviewToFront:_menuButton];
 }
 
-/* A saved center, else the default; mirrored for left-handed play. */
-- (void)placeControl:(UIView *)control identifier:(NSString *)identifier defaultFrame:(CGRect)defaultFrame {
+/* The saved centre, else the default, mirrored for left-handed play, at the
+ * control's own size. */
+- (void)place:(UIView *)control at:(CGPoint)fraction size:(CGSize)size {
+    NSString *identifier = control.accessibilityIdentifier;
     CGFloat individualScale = [TPSettings.sharedSettings sizeScaleForControl:identifier];
-    control.bounds = CGRectMake(0, 0, defaultFrame.size.width * individualScale,
-                                defaultFrame.size.height * individualScale);
+    control.bounds = CGRectMake(0, 0, size.width * individualScale, size.height * individualScale);
     CGRect safe = TPSafeArea(self);
-    CGPoint center = CGPointMake(CGRectGetMidX(defaultFrame), CGRectGetMidY(defaultFrame));
     NSValue *saved = [TPSettings.sharedSettings savedCenterForControl:identifier];
-    if (saved != nil) {
-        CGPoint normalized = saved.CGPointValue;
-        center = CGPointMake(CGRectGetMinX(safe) + normalized.x * safe.size.width,
-                             CGRectGetMinY(safe) + normalized.y * safe.size.height);
-    }
+    if (saved != nil)
+        fraction = saved.CGPointValue;
+    CGPoint center = CGPointMake(CGRectGetMinX(safe) + fraction.x * safe.size.width,
+                                 CGRectGetMinY(safe) + fraction.y * safe.size.height);
     if (TPSettings.sharedSettings.leftHanded)
         center.x = CGRectGetMinX(safe) + CGRectGetMaxX(safe) - center.x;
     control.center = [self clampedCenter:center forControl:control];
@@ -717,7 +841,7 @@ static CGRect TPSafeArea(UIView *view) {
                        std::clamp(center.y, CGRectGetMinY(safe) + halfHeight, CGRectGetMaxY(safe) - halfHeight));
 }
 
-#pragma mark - Settings panel
+#pragma mark - Settings panel (SunPad's)
 
 - (void)buildSettingsPanel {
     _settingsPanel = [UIView new];
@@ -726,6 +850,7 @@ static CGRect TPSafeArea(UIView *view) {
     _settingsPanel.layer.borderWidth = 1.0;
     _settingsPanel.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.22].CGColor;
     _settingsPanel.hidden = YES;
+    _settingsPanel.accessibilityIdentifier = @"TouchControlSettings";
     [self addSubview:_settingsPanel];
 
     UILabel *title = [UILabel new];
@@ -757,14 +882,16 @@ static CGRect TPSafeArea(UIView *view) {
     _selectedSizeSlider = [self sliderFrom:0.60 to:1.75 value:1.0 label:@"Selected control size"
                                     action:@selector(selectedSizeChanged:)];
     _selectedSizeSlider.enabled = NO;
-    _hideControlsSwitch = [self switchOn:settings.hideTouchControlsWhenControllerConnected
-                                   label:@"Hide touch controls when a controller is connected"
-                                  action:@selector(hideChanged:)];
-    _contextSwitch = [self switchOn:settings.contextControls label:@"Show GAS and BRAKE only while driving"
+    _floatingSwitch = [self switchOn:settings.floatingMoveStick label:@"Floating move stick"
+                              action:@selector(floatingChanged:)];
+    _aimStickSwitch = [self switchOn:settings.aimStick label:@"Aim stick" action:@selector(aimStickChanged:)];
+    _contextSwitch = [self switchOn:settings.contextControls label:@"Driving controls in vehicles only"
                              action:@selector(contextChanged:)];
     _leftHandedSwitch = [self switchOn:settings.leftHanded label:@"Left-handed layout"
                                 action:@selector(leftHandedChanged:)];
-    _editLayoutSwitch = [self switchOn:NO label:@"Move touch controls" action:@selector(editLayoutChanged:)];
+    _hideControlsSwitch = [self switchOn:settings.hideTouchControlsWhenControllerConnected
+                                   label:@"Auto-hide with controller" action:@selector(hideChanged:)];
+    _editLayoutSwitch = [self switchOn:NO label:@"Move controls" action:@selector(editLayoutChanged:)];
 
     UIButton *reset = [UIButton buttonWithType:UIButtonTypeSystem];
     [reset setTitle:@"Reset This Device Layout" forState:UIControlStateNormal];
@@ -777,9 +904,11 @@ static CGRect TPSafeArea(UIView *view) {
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
         [self settingsRowWithTitle:@"Opacity" control:_opacitySlider],
         [self settingsRowWithTitle:@"All sizes" control:_sizeSlider],
-        [self settingsRowWithTitle:@"Hide on controller" control:_hideControlsSwitch],
-        [self settingsRowWithTitle:@"Driving controls in cars only" control:_contextSwitch],
+        [self settingsRowWithTitle:@"Floating move stick" control:_floatingSwitch],
+        [self settingsRowWithTitle:@"Aim stick" control:_aimStickSwitch],
+        [self settingsRowWithTitle:@"Driving controls in vehicles only" control:_contextSwitch],
         [self settingsRowWithTitle:@"Left-handed" control:_leftHandedSwitch],
+        [self settingsRowWithTitle:@"Auto-hide with controller" control:_hideControlsSwitch],
         [self settingsRowWithTitle:@"Move controls" control:_editLayoutSwitch],
         reset,
     ]];
@@ -789,6 +918,9 @@ static CGRect TPSafeArea(UIView *view) {
 
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
+    // Switches and sliders answer at once instead of waiting to see whether
+    // the touch scrolls.
+    scroll.delaysContentTouches = NO;
     [_settingsPanel addSubview:scroll];
     [scroll addSubview:stack];
     [NSLayoutConstraint activateConstraints:@[
@@ -879,12 +1011,28 @@ static CGRect TPSafeArea(UIView *view) {
     label.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
     label.adjustsFontSizeToFitWidth = YES;
     label.minimumScaleFactor = 0.8;
-    [control setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
-    [label setContentHuggingPriority:UILayoutPriorityDefaultHigh forAxis:UILayoutConstraintAxisHorizontal];
+    // Sliders take the row's free width; a switch keeps its own size at the
+    // row's trailing edge, where its touch area is.
+    BOOL fixedSize = [control isKindOfClass:UISwitch.class];
+    [control setContentHuggingPriority:fixedSize ? UILayoutPriorityRequired : UILayoutPriorityDefaultLow
+                               forAxis:UILayoutConstraintAxisHorizontal];
+    [label setContentHuggingPriority:fixedSize ? UILayoutPriorityDefaultLow : UILayoutPriorityDefaultHigh
+                             forAxis:UILayoutConstraintAxisHorizontal];
     UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[label, control]];
     row.spacing = 12.0;
     row.alignment = UIStackViewAlignmentCenter;
     return row;
+}
+
+- (void)syncSettingsPanel {
+    TPSettings *settings = TPSettings.sharedSettings;
+    _opacitySlider.value = settings.controlOpacity;
+    _sizeSlider.value = settings.controlSizeScale;
+    _floatingSwitch.on = settings.floatingMoveStick;
+    _aimStickSwitch.on = settings.aimStick;
+    _contextSwitch.on = settings.contextControls;
+    _leftHandedSwitch.on = settings.leftHanded;
+    _hideControlsSwitch.on = settings.hideTouchControlsWhenControllerConnected;
 }
 
 - (void)toggleSettingsPanel {
@@ -892,12 +1040,7 @@ static CGRect TPSafeArea(UIView *view) {
         [self finishLayoutEditing];
     _settingsPanel.hidden = !_settingsPanel.hidden;
     if (!_settingsPanel.hidden) {
-        TPSettings *settings = TPSettings.sharedSettings;
-        _opacitySlider.value = settings.controlOpacity;
-        _sizeSlider.value = settings.controlSizeScale;
-        _hideControlsSwitch.on = settings.hideTouchControlsWhenControllerConnected;
-        _contextSwitch.on = settings.contextControls;
-        _leftHandedSwitch.on = settings.leftHanded;
+        [self syncSettingsPanel];
         [self bringSubviewToFront:_settingsPanel];
         [self bringSubviewToFront:_menuButton];
     }
@@ -907,6 +1050,11 @@ static CGRect TPSafeArea(UIView *view) {
     _settingsPanel.hidden = YES;
     if (_editingLayout)
         [self finishLayoutEditing];
+}
+
+- (void)settingChanged {
+    [self refreshMenu];
+    [self setNeedsLayout];
 }
 
 - (void)opacityChanged:(UISlider *)slider {
@@ -919,8 +1067,19 @@ static CGRect TPSafeArea(UIView *view) {
     [self setNeedsLayout];
 }
 
+- (void)floatingChanged:(UISwitch *)control {
+    TPSettings.sharedSettings.floatingMoveStick = control.on;
+    [self settingChanged];
+}
+
+- (void)aimStickChanged:(UISwitch *)control {
+    TPSettings.sharedSettings.aimStick = control.on;
+    [self settingChanged];
+}
+
 - (void)hideChanged:(UISwitch *)control {
     TPSettings.sharedSettings.hideTouchControlsWhenControllerConnected = control.on;
+    [self refreshMenu];
     [self applyControllerVisibility];
 }
 
@@ -931,7 +1090,7 @@ static CGRect TPSafeArea(UIView *view) {
 
 - (void)leftHandedChanged:(UISwitch *)control {
     TPSettings.sharedSettings.leftHanded = control.on;
-    [self setNeedsLayout];
+    [self settingChanged];
 }
 
 - (void)editLayoutChanged:(UISwitch *)control {
@@ -957,8 +1116,7 @@ static CGRect TPSafeArea(UIView *view) {
                                             handler:^(UIAlertAction *action) {
         (void)action;
         [TPSettings.sharedSettings resetLayout];
-        [weakSelf toggleSettingsPanel];
-        [weakSelf toggleSettingsPanel];
+        [weakSelf syncSettingsPanel];
         [weakSelf setNeedsLayout];
     }]];
     [self.window.rootViewController presentViewController:alert animated:YES completion:nil];
@@ -992,7 +1150,9 @@ static CGRect TPSafeArea(UIView *view) {
         control.hidden = hidden;
         control.userInteractionEnabled = !hidden;
         control.alpha = hidden ? 0.0 : alpha;
-        UIColor *border = [UIColor colorWithWhite:1.0 alpha:0.68];
+        if (![control isKindOfClass:TPGameButton.class])
+            continue;
+        UIColor *border = [UIColor colorWithWhite:1.0 alpha:0.36];
         CGFloat borderWidth = 2.0;
         if (_editingLayout) {
             border = control == _selectedControl ? [UIColor colorWithRed:0.20 green:0.78 blue:1.0 alpha:1.0]

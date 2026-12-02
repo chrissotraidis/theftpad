@@ -1,0 +1,154 @@
+# TheftPad FAQ
+
+[Back to TheftPad](../README.md)
+
+## Game data
+
+<details>
+<summary>Which copy of GTA2 do I need?</summary>
+
+GTA2 for PC: the Steam release, the original 1999 CD, or the 2004 Rockstar
+Classics installer. TheftPad needs the three cities' maps, styles and scripts,
+the sound banks and at least one language; the music and radio (the 22
+`GTAudio` tracks) and the intro movie are imported when your copy has them.
+The Steam release has all of it, with English and Spanish text.
+
+</details>
+
+<details>
+<summary>What can I import?</summary>
+
+A GTA2 folder or its `data` folder, a `.zip` or `.7z` of an installed game,
+the CD or its `.iso`, or the Rockstar Classics installer. TheftPad reads them
+with reG2's own installer, on the device; nothing is run and nothing is
+uploaded. Other installers (NSIS, Inno Setup) are not read: install the game
+on a computer and import its folder.
+
+</details>
+
+<details>
+<summary>What happens if an import fails?</summary>
+
+The import copies into a staging folder and checks the essential files before
+it replaces anything, so the data you had stays. Saves and settings are never
+touched by an import or a removal.
+
+</details>
+
+## Install and signing
+
+<details>
+<summary>Can I download an IPA?</summary>
+
+No. The decompiled game code inside every build has no licence, so TheftPad is
+private and its builds are not distributed. Build it on your Mac for your own
+devices.
+
+</details>
+
+<details>
+<summary>How do I put it on my iPhone or iPad?</summary>
+
+Build a signed copy with your team identifier and install it with
+`xcrun devicectl` (README, Get TheftPad), or package the unsigned IPA and
+re-sign it, with everything in `Frameworks`, using the tool you already use
+([`INSTALL_IPA.md`](INSTALL_IPA.md)).
+
+</details>
+
+<details>
+<summary>Does it work offline?</summary>
+
+Yes. Nothing is downloaded or uploaded; reG2's update check is off on iOS.
+
+</details>
+
+## Controls
+
+<details>
+<summary>Where is the aim stick?</summary>
+
+Off by default, because GTA2's original controls turn the player rather than
+aim apart from walking. **••• › Controls › Aim Stick** shows it; choosing TWIN
+STICK in the game's **OPTIONS › CONTROLS** shows it on foot and in vehicles
+with a roof gun.
+
+</details>
+
+<details>
+<summary>How do I drive?</summary>
+
+Walk to a car and press the green car button. The accelerator slider and brake
+appear; steer with the move stick. Touch the slider further right for more
+throttle. The grey button becomes the handbrake and the green one gets you
+out.
+
+</details>
+
+<details>
+<summary>Can I move or resize the controls?</summary>
+
+Yes: **••• › Controls › Touch Control Settings… › Move controls**. Drag a
+control, tap it to resize it, then **Done**. iPhone and iPad layouts are
+separate; **Reset This Device Layout** restores the defaults.
+
+</details>
+
+<details>
+<summary>Do controllers work?</summary>
+
+Any controller iOS supports drives the game as soon as it connects, with
+analog driving, twin stick and menus, and the touch controls hide. The game's
+**OPTIONS › CONTROLS** rebinds it.
+
+</details>
+
+## Saves
+
+<details>
+<summary>How do I save?</summary>
+
+At a church, as in the original. With **OPTIONS › GAME › AUTOSAVE** on, the
+game also saves after each job and when you choose **SAVE AND QUIT** from the
+pause menu. **LOAD GAME** in the start menu shows each city's saves.
+
+</details>
+
+<details>
+<summary>Do saves survive an update?</summary>
+
+An in-place install keeps them. Deleting the app or changing its signing team
+removes or separates them, so use **••• › Game Data & Saves › Back Up Saves to
+Files** first.
+
+</details>
+
+## Compatibility
+
+<details>
+<summary>Which devices are supported?</summary>
+
+iPhone and iPad with iOS or iPadOS 16 or later. It has run in the iOS
+Simulator on iPad Pro 13-inch and iPhone 17 Pro; the first physical-device run
+is still to come ([`TESTING.md`](TESTING.md)).
+
+</details>
+
+<details>
+<summary>Is multiplayer supported?</summary>
+
+No. reG2's network game is compiled in but untested on iOS.
+
+</details>
+
+## Legal
+
+<details>
+<summary>Is this legal?</summary>
+
+TheftPad contains no game data; you import your own copy. The decompiled game
+code it builds on has no licence, which is why the project is private and its
+builds are not shared. Details are in
+[`LEGAL_AND_PROVENANCE.md`](LEGAL_AND_PROVENANCE.md).
+
+</details>

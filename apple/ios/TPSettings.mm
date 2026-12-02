@@ -3,6 +3,8 @@
 static NSString *const TPHideOnControllerKey = @"TheftPadHideControlsOnController";
 static NSString *const TPLeftHandedKey = @"TheftPadLeftHanded";
 static NSString *const TPContextControlsKey = @"TheftPadContextControls";
+static NSString *const TPFloatingMoveStickKey = @"TheftPadFloatingMoveStick";
+static NSString *const TPAimStickKey = @"TheftPadAimStick";
 static NSString *const TPOpacityKey = @"TheftPadControlOpacity";
 static NSString *const TPSizeScaleKey = @"TheftPadControlSizeScale";
 
@@ -48,6 +50,23 @@ static NSString *TPDeviceClassKey(NSString *base) {
 
 - (void)setContextControls:(BOOL)value {
     [NSUserDefaults.standardUserDefaults setBool:value forKey:TPContextControlsKey];
+}
+
+- (BOOL)floatingMoveStick {
+    NSNumber *value = [NSUserDefaults.standardUserDefaults objectForKey:TPFloatingMoveStickKey];
+    return value == nil ? YES : value.boolValue;
+}
+
+- (void)setFloatingMoveStick:(BOOL)value {
+    [NSUserDefaults.standardUserDefaults setBool:value forKey:TPFloatingMoveStickKey];
+}
+
+- (BOOL)aimStick {
+    return [NSUserDefaults.standardUserDefaults boolForKey:TPAimStickKey];
+}
+
+- (void)setAimStick:(BOOL)value {
+    [NSUserDefaults.standardUserDefaults setBool:value forKey:TPAimStickKey];
 }
 
 - (CGFloat)controlOpacity {

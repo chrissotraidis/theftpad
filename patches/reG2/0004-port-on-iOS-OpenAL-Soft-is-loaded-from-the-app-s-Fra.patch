@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 09:18:45 -0600
-Subject: [PATCH 4/4] port: on iOS OpenAL Soft is loaded from the app's
+Subject: [PATCH 4/5] port: on iOS OpenAL Soft is loaded from the app's
  Frameworks folder
 
 ---
