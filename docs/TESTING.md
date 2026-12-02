@@ -91,7 +91,7 @@ added: reG2's TWIN STICK shows the aim stick):
 |---|---|
 | iPhone 17e (small iPhone) | 13 of 13 pass |
 | iPad Pro 13-inch | 11 of 13; `testThreeDotMenuStructure` and `testLayoutEditorAndLeftHanded` lost taps to the software renderer's slow frames at iPad resolution. With retries in the tests (`choose`, a longer press on the switch) both pass alone |
-| iPhone 17 Pro | 12 of 12 earlier at `83e9b78` after the same fix; `testTwinStickShowsAimStick` passes alone |
+| iPhone 17 Pro | 13 of 13 pass at `9a90d3a` |
 
 `docs/readme/theftpad-touch-layout.png` comes from `testAllControlsLayout` on
 the iPad Pro 13-inch Simulator through `scripts/readme-controls-image.py`, which
