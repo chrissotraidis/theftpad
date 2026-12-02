@@ -46,6 +46,7 @@ static void TPShowAlert(UIViewController *presenter, NSString *title, NSString *
     CADisplayLink *_stateLink;
     TPImportPresenter *_importPresenter;
     BOOL _typing;
+    UIImageView *_readmeBackdrop;
 }
 
 + (instancetype)sharedHost {
@@ -88,6 +89,20 @@ static void TPShowAlert(UIViewController *presenter, NSString *title, NSString *
         return;
     _overlay.frame = gameView.bounds;
     [gameView addSubview:_overlay];
+    // For the README's pictures (scripts/readme-images.sh, through a UI
+    // test's launch environment): an image of TheftPad's own over the game,
+    // so the touch controls and menus are captured without GTA2's artwork.
+    const char *backdropPath = getenv("TP_README_BACKDROP");
+    if (backdropPath != NULL) {
+        if (_readmeBackdrop == nil) {
+            _readmeBackdrop = [[UIImageView alloc] initWithImage:[UIImage imageWithContentsOfFile:@(backdropPath)]];
+            _readmeBackdrop.contentMode = UIViewContentModeScaleAspectFill;
+            _readmeBackdrop.clipsToBounds = YES;
+            _readmeBackdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        }
+        _readmeBackdrop.frame = gameView.bounds;
+        [gameView insertSubview:_readmeBackdrop belowSubview:_overlay];
+    }
 }
 
 - (void)followGameState {

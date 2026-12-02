@@ -8,40 +8,75 @@
   <img alt="iOS and iPadOS 16+" src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-0A84FF?logo=apple">
   <img alt="Native ARM64" src="https://img.shields.io/badge/native-ARM64-30D158">
   <img alt="Built on reG2" src="https://img.shields.io/badge/engine-reG2-FF9F0A">
+  <img alt="OpenGL ES renderer" src="https://img.shields.io/badge/renderer-OpenGL%20ES-5E5CE6">
   <img alt="Physical iPad not yet tested" src="https://img.shields.io/badge/physical%20iPad-not%20yet%20tested-8E8E93">
   <img alt="Game data not included" src="https://img.shields.io/badge/game%20data-not%20included-FF453A">
+  <a href="https://discord.gg/xwHfUD2bxW"><img alt="Join the community on Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="#get-theftpad"><strong>Get TheftPad</strong></a> ·
   <a href="#touch-controls">Touch controls</a> ·
+  <a href="#the--menu">Menu</a> ·
   <a href="#current-status">Status</a> ·
-  <a href="#frequently-asked-questions">FAQ</a>
+  <a href="#frequently-asked-questions">FAQ</a> ·
+  <a href="https://discord.gg/xwHfUD2bxW">Discord</a>
 </p>
 
 **Grand Theft Auto 2 on iPhone and iPad, running natively.** TheftPad brings
-touch controls, controller support and the three-dot menu of my other ports to
+touch controls, controller support and the ••• menu of MeleePad and SunPad to
 GTA2. You build it on your Mac and import your own copy of the PC game on the
 device.
 
+![TheftPad's touch controls on iPad: the floating move stick and weapon pill on the left, the green fire button, red jump button, car and horn buttons, next-weapon and pause pills on the right, and the ••• menu button in the corner](docs/readme/theftpad-on-foot-ipad.jpg)
+
+<sub>TheftPad's controls and menus are shown over an original illustrated city
+that stands in for the game in every picture here. The repository contains no
+GTA2 artwork.</sub>
+
 The game runs on [reG2](https://github.com/reG2-project/reG2), the SDL3 port of
 the [gta2_re](https://github.com/CriminalRETeam/gta2_re) decompilation of
-GTA2, compiled to ARM64 at the game's original 30 steps per second and drawn by
-reG2's OpenGL ES renderer at the screen's resolution. There is no emulator, JIT
-or streaming. TheftPad provides the iOS app, controls and integration. See
-[credits](#credits).
+GTA2. It is compiled to ARM64, runs the game's original 30 steps per second and
+is drawn by reG2's OpenGL ES renderer at the screen's full resolution. There is
+no emulator, JIT or streaming. TheftPad provides the iOS app, controls and
+integration. See [credits](#credits).
 
+> [!NOTE]
 > **AI disclosure:** TheftPad uses substantial AI assistance for code, tests,
 > documentation, debugging and maintenance. The maintainer reviews accepted
 > changes. Build, test and device records describe what was checked. Upstream
 > authors are not responsible for TheftPad-specific changes.
 
-![TheftPad's first-launch screen asking for the GTA2 folder or file](docs/readme/theftpad-first-launch.png)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/theftpad-driving-ipad.jpg" alt="In a vehicle on iPad: the accelerator slider and purple brake at the bottom, the red handbrake button and the get-out button"></td>
+    <td width="50%"><img src="docs/readme/theftpad-menu-controls-ipad.jpg" alt="The ••• menu open on iPad with its Controls group: Touch Control Settings, Aim Stick, Floating Move Stick, Left-Handed Layout and Hide Touch Controls With a Controller"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Driving: accelerator slider, brake and handbrake</sub></td>
+    <td align="center"><sub>The ••• menu and its Controls group</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/readme/theftpad-on-foot-iphone.jpg" alt="TheftPad's touch controls on a landscape iPhone"></td>
+    <td><img src="docs/readme/theftpad-settings-iphone.jpg" alt="The Touch Control Settings panel on iPhone: opacity, size, floating move stick, aim stick, left-handed, auto-hide with controller, move controls and reset"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The same layout on iPhone</sub></td>
+    <td align="center"><sub>Touch Control Settings</sub></td>
+  </tr>
+</table>
 
 ## Get TheftPad
 
-TheftPad is private and has no download: you build it on an Apple Silicon Mac
-with Xcode, CMake, Ninja and XcodeGen (`brew install cmake ninja xcodegen`).
+TheftPad is private and has no download. You build it on an Apple Silicon Mac
+with full Xcode and Homebrew, then install it on your own iPhone or iPad. Once,
+in Terminal:
+
+```sh
+brew install cmake ninja xcodegen
+```
+
+Then, from the repository:
 
 ```sh
 ./scripts/bootstrap-dependencies.sh            # reG2 at the pinned revision + TheftPad's patches
@@ -52,80 +87,160 @@ xcrun devicectl device install app --device <udid> \
   build/ios-app/device/DerivedData/Build/Products/Debug-iphoneos/TheftPad.app
 ```
 
-For an unsigned IPA to re-sign, run `./scripts/ios-build-app.sh device Release`
-then `./scripts/package-ios.sh`. Every step, the Simulator tests and the macOS
-reference build are in [`docs/BUILDING.md`](docs/BUILDING.md); re-signing is in
-[`docs/INSTALL_IPA.md`](docs/INSTALL_IPA.md).
+`<team-id>` is your Apple development team and `<udid>` comes from
+`xcrun devicectl list devices`.
+
+**Unsigned IPA:** run `./scripts/ios-build-app.sh device Release`, then
+`./scripts/package-ios.sh`, and re-sign the IPA with the tool you already use
+([`docs/INSTALL_IPA.md`](docs/INSTALL_IPA.md)).
+
+**Updating:** install over your existing TheftPad with the same signing team.
+Saves, settings and touch layouts carry over.
+
+Every build step, the Simulator tests and the macOS reference build are in
+[`docs/BUILDING.md`](docs/BUILDING.md).
 
 ## First launch
 
-1. Open TheftPad. It asks for your copy of GTA2 for PC: the Steam release, the
-   original CD or the 2004 Rockstar Classics installer.
-2. Choose **Choose GTA2 Folder or File…** and pick the GTA2 folder, its
-   `data` folder, a `.zip` of it, the disc image or the installer.
-3. Or copy the folder into **Files › On My iPad › TheftPad › Import** (from a
-   Mac: `./scripts/prepare-game-data.sh <GTA2 folder> --device <udid>`) and
-   choose **Import from TheftPad Folder**.
+<img src="docs/readme/theftpad-first-launch.png" alt="TheftPad's first-launch screen asking for the GTA2 folder or file" width="560" align="right">
+
+1. Open TheftPad. It asks for your copy of GTA2 for PC. The Steam release, the
+   original CD and the 2004 Rockstar Classics installer all work.
+2. Tap **Choose GTA2 Folder or File…** and pick the GTA2 folder, its `data`
+   folder, a `.zip` of it, the disc image or the installer.
+3. Or copy the folder into **Files › On My iPad › TheftPad › Import** and tap
+   **Import from TheftPad Folder**. From a Mac,
+   `./scripts/prepare-game-data.sh <GTA2 folder> --device <udid>` copies it
+   there.
 
 TheftPad checks the files, copies them into its own storage and starts the
-game. Saves and settings stay separate and are never overwritten. **••• ›
-Game Data & Saves** imports again, backs your saves up to Files or removes the
-game data.
+game. An import never overwrites saves or settings.
+
+<br clear="right">
 
 ## Touch controls
 
-The overlay is MeleePad's, slot for slot: its stick, its A/B/X/Y cluster and
-colours, its L, R and START pills and its sizes, with GTA2's actions on the
-slots whose role they share and a symbol in place of each letter.
-
-![Every TheftPad touch control on iPad, as the layout editor shows them, without the game behind](docs/readme/theftpad-touch-layout.png)
+The layout is MeleePad's, slot for slot. The stick, the A/B/X/Y cluster and its
+colours, the L, R and START pills and their sizes all match, with GTA2's
+actions on the slots whose role they share and a symbol in place of each
+letter.
 
 | MeleePad slot | TheftPad control | Does |
 |---|---|---|
-| Main stick | Move stick (floating: it centres where your thumb lands) | Walk, steer, move through menus |
+| Main stick | Move stick, floating (it centres where your thumb lands) | Walk, steer, move through menus |
 | A, large green | Target | Fire (✓ in menus) |
-| B, red | Arrow | Jump (P: handbrake in a vehicle; back in menus) |
-| X, light | Car | Get in a vehicle (walking figure: get out) |
+| B, red | Arrow | Jump (P is the handbrake in a vehicle, back in menus) |
+| X, light | Car | Get in a vehicle (walking figure to get out) |
 | Y, light | Speaker | Horn |
 | L pill | « | Previous weapon |
 | R pill | » | Next weapon on foot |
 | START pill | ⏸ | Pause |
-| C-stick (yellow) | Aim stick | Off unless you turn it on (below) |
-| In a vehicle | Accelerator slider and purple brake, bottom right | Touch further right for more throttle; the last quarter is full |
-| Top right | **•••** | The menu; opening it pauses the game |
+| C-stick, yellow | Aim stick | Hidden until you turn it on |
+| In a vehicle | Accelerator slider and purple brake | Touch further right for more throttle, and the last quarter is full |
+| Top right | **•••** | The menu (opening it pauses the game) |
 
-The aim stick is off: GTA2's controls never need it. Turn it on with **•••
-› Controls › Aim Stick**, or choose TWIN STICK in the game's **OPTIONS ›
-CONTROLS**, which shows it on foot and in vehicles with a roof gun.
+GTA2's original controls never need the aim stick, so it starts hidden. **••• ›
+Controls › Aim Stick** shows it. Choosing TWIN STICK in the game's **OPTIONS ›
+CONTROLS** shows it on foot and in vehicles with a roof gun.
 
-**••• › Controls › Touch Control Settings…** sets opacity and size, the
-floating stick, left-handed play and hiding the overlay while a controller is
-connected. **Move controls** lets you drag and resize every control; iPhone
-and iPad layouts are saved apart.
+**••• › Controls › Touch Control Settings…** sets opacity and size, the floating
+stick, left-handed play and hiding the overlay while a controller is
+connected. **Move controls** lets you drag and resize every control, and iPhone
+and iPad keep separate layouts.
 
 A controller works as soon as it connects, and the touch controls hide. The
 touch controls are themselves a gamepad to the game, so its own **OPTIONS ›
 CONTROLS** menu rebinds both.
 
+## The ••• menu
+
+The button in the top-right corner opens the same grouped menu as MeleePad and
+pauses the game while it is open.
+
+| Group | What's in it |
+|---|---|
+| **Resume Game** | Closes the menu and unpauses |
+| **Controls** | Touch Control Settings, Aim Stick, Floating Move Stick, Left-Handed Layout, Hide Touch Controls With a Controller |
+| **Game Data & Saves** | Import or Reimport Game Data, Import from TheftPad Folder, Back Up Saves to Files, Remove Stored Game Data |
+| **Help & About** | Share Diagnostic Log, About TheftPad |
+
 ## Current status
 
-| Area | State |
-|---|---|
-| Game | Native ARM64 build of reG2; all three districts load and play in the iOS Simulator |
-| Touch | On foot, driving, menus, pause and resume, layouts checked for size, overlap and HUD clearance on iPhone and iPad Simulators |
-| Saves | SAVE AND QUIT and load after a relaunch, by touch, in the Simulator |
-| Sound | Music, radio stations and 3D sound load; not yet heard on a device |
-| Device | Development-signed build and audited IPA ready; **not yet run on a physical iPhone or iPad** |
+| Area | Working now | Known limits |
+|---|---|---|
+| Game | Native ARM64 build of reG2, with all three districts loading and playing in the iOS Simulator | Not yet run on a physical iPhone or iPad |
+| Touch | On foot, driving, menus, pause and resume, with layouts checked for size, overlap and HUD clearance on iPhone and iPad Simulators | Feel and simultaneous touches need a device |
+| Saves | SAVE AND QUIT, then load after a relaunch, by touch, in the Simulator | Backup to Files not yet tried on a device |
+| Sound | Music, radio stations and 3D sound load | Not yet heard on a device |
+| Controllers | Supported through SDL's gamepad layer | Not yet tried with a real controller |
+| Distribution | Development-signed build and an audited unsigned IPA | Private. No release, TestFlight or App Store build |
 
-The Simulator draws OpenGL ES in software, so speed, feel, simultaneous
-touches and controllers wait for a device. The dated evidence is in
-[`docs/TESTING.md`](docs/TESTING.md); open problems in
+The Simulator draws OpenGL ES in software, so speed, feel, multi-touch and
+controllers wait for a device. Dated evidence is in
+[`docs/TESTING.md`](docs/TESTING.md), and open problems are in
 [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).
 
 ## Frequently asked questions
 
-Common questions about game data, installing, the controls, saves and
-licensing are answered in [`docs/FAQ.md`](docs/FAQ.md).
+<details>
+<summary><strong>Is this emulation? Does it need a JIT?</strong></summary>
+
+No to both. reG2 is GTA2's decompiled game code ported to SDL3, and TheftPad
+compiles it ahead of time into native ARM64 code for iOS. Nothing is translated
+or interpreted while you play.
+
+</details>
+
+<details>
+<summary><strong>Which copy of GTA2 do I need?</strong></summary>
+
+GTA2 for PC: the Steam release, the original 1999 CD or the 2004 Rockstar
+Classics installer. TheftPad imports a GTA2 folder or its `data` folder, a
+`.zip` or `.7z` of an installed game, the CD or its `.iso`, or the Rockstar
+Classics installer, on the device. Nothing is uploaded.
+
+</details>
+
+<details>
+<summary><strong>Can I download an IPA?</strong></summary>
+
+No. The decompiled game code inside every build has no licence, so TheftPad is
+private and its builds aren't distributed. Build it on your Mac for your own
+devices.
+
+</details>
+
+<details>
+<summary><strong>How do I drive?</strong></summary>
+
+Walk to a car and press the car button. The accelerator slider and brake
+appear, and the move stick steers. Touch the slider further right for more
+throttle. The red button becomes the handbrake, and the walking figure gets you
+out.
+
+</details>
+
+<details>
+<summary><strong>How do I save?</strong></summary>
+
+At a church, as in the original. With **OPTIONS › GAME › AUTOSAVE** on, the
+game also saves after each job and when you choose **SAVE AND QUIT** from the
+pause menu. Use **••• › Game Data & Saves › Back Up Saves to Files** before
+deleting the app or changing its signing team.
+
+</details>
+
+<details>
+<summary><strong>Which devices are supported?</strong></summary>
+
+iPhone and iPad with iOS or iPadOS 16 or later. TheftPad has run in the iOS
+Simulator on iPad Pro 13-inch, iPhone 17 Pro and iPhone 17e. The first
+physical-device run is still to come.
+
+</details>
+
+More answers about importing, signing, controls, saves and legal questions are
+in the [full FAQ](docs/FAQ.md).
 
 ## Build and contribute
 
@@ -134,17 +249,19 @@ licensing are answered in [`docs/FAQ.md`](docs/FAQ.md).
 | [`apple/ios/`](apple/ios/) | The app: engine loading, import, touch overlay and menu, virtual gamepad, settings |
 | [`apple/ios-uitests/`](apple/ios-uitests/) | Simulator UI tests that play through the touch controls |
 | [`patches/reG2/`](patches/reG2/) | TheftPad's patches to reG2's port |
-| [`scripts/`](scripts/) | Dependencies, engine, app, packaging, game-data and test scripts |
+| [`scripts/`](scripts/) | Dependencies, engine, app, packaging, game-data, test and README-picture scripts |
 | [`docs/`](docs/) | Building, testing, status, FAQ, legal |
 
 Never attach game data, saves or game screenshots to an issue or commit.
+Questions and test reports are welcome on
+[Discord](https://discord.gg/xwHfUD2bxW).
 
 ## Credits
 
-- [reG2](https://github.com/reG2-project/reG2), AGPL-3.0: the port, renderer,
-  menus and saves TheftPad runs. Based on reG2.
-- [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam:
-  the decompiled game code.
+- [reG2](https://github.com/reG2-project/reG2), AGPL-3.0, provides the port,
+  renderer, menus and saves TheftPad runs.
+- [gta2_re](https://github.com/CriminalRETeam/gta2_re) by the CriminalRETeam
+  provides the decompiled game code.
 - [SDL](https://libsdl.org), [OpenAL Soft](https://github.com/kcat/openal-soft),
   [libbink](https://github.com/raynorpat/libbink), [ENet](http://enet.bespin.org),
   [libarchive](https://github.com/libarchive/libarchive),
@@ -159,7 +276,8 @@ Never attach game data, saves or game screenshots to an issue or commit.
 TheftPad is unofficial and not affiliated with or endorsed by Rockstar Games
 or Take-Two Interactive. Grand Theft Auto and GTA2 are trademarks of Take-Two
 Interactive. No game data, executable, music, movie or artwork from GTA2 is in
-this repository or any build; you supply your own copy. TheftPad is
-AGPL-3.0-or-later, as the reG2 code it builds on ([`LICENSE`](LICENSE)). The
-decompiled game code has no licence, which is why the repository and its
-builds stay private ([`docs/LEGAL_AND_PROVENANCE.md`](docs/LEGAL_AND_PROVENANCE.md)).
+this repository or any build, and you supply your own copy. TheftPad is
+AGPL-3.0-or-later, as is the reG2 code it builds on ([`LICENSE`](LICENSE)).
+The decompiled game code has no licence, which is why the repository and its
+builds stay private
+([`docs/LEGAL_AND_PROVENANCE.md`](docs/LEGAL_AND_PROVENANCE.md)).

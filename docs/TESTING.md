@@ -93,9 +93,11 @@ added: reG2's TWIN STICK shows the aim stick):
 | iPad Pro 13-inch | 11 of 13; `testThreeDotMenuStructure` and `testLayoutEditorAndLeftHanded` lost taps to the software renderer's slow frames at iPad resolution. With retries in the tests (`choose`, a longer press on the switch) both pass alone |
 | iPhone 17 Pro | 13 of 13 pass at `9a90d3a` |
 
-`docs/readme/theftpad-touch-layout.png` comes from `testAllControlsLayout` on
-the iPad Pro 13-inch Simulator through `scripts/readme-controls-image.py`, which
-keeps only the controls' frames over a plain background.
+The README's pictures in `docs/readme/` come from `testReadmeImages` through
+`scripts/readme-images.sh docs/readme/city-backdrop.jpg <simulator>` on the
+iPad Pro 13-inch and iPhone 17 Pro Simulators. TheftPad draws
+`city-backdrop.jpg`, original artwork, over the game for that run, so they
+show its controls and menus without any GTA2 frame.
 
 Screenshots are in `build/uitest/<test>-<time>/` (ignored: they show game
 frames). The `testInterfaceLayout` run on the iPad Pro 13-inch Simulator times

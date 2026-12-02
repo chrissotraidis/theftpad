@@ -64,6 +64,8 @@ the device through reG2's own installer (`port/setup/install.cpp`); nothing is
 downloaded, and no DRM or authentication is involved (the Steam release has
 none to circumvent).
 
-Screenshots in `docs/readme/` show TheftPad's interface over the game running
-from that owned copy, to document compatibility. They are not game assets and
-are not part of any build.
+Pictures in `docs/readme/` show TheftPad's interface while the game runs from
+that owned copy, with `docs/readme/city-backdrop.jpg` drawn over the game
+(`scripts/readme-images.sh`). The backdrop is an original image generated
+with OpenAI's image model for TheftPad. It shows a fictional city and no GTA2
+artwork. Neither is part of any build.

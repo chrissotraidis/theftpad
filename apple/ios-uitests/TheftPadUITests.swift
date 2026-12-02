@@ -12,8 +12,9 @@ final class TheftPadUITests: XCTestCase {
         continueAfterFailure = true
         XCUIDevice.shared.orientation = .landscapeLeft
         app = XCUIApplication()
-        // TEST_RUNNER_GTA2* variables given to xcodebuild reach the app.
-        for (key, value) in ProcessInfo.processInfo.environment where key.hasPrefix("GTA2") {
+        // TEST_RUNNER_GTA2* and TEST_RUNNER_TP_README* variables given to xcodebuild reach the app.
+        for (key, value) in ProcessInfo.processInfo.environment
+        where key.hasPrefix("GTA2") || key.hasPrefix("TP_README") {
             app.launchEnvironment[key] = value
         }
         app.launch()
@@ -277,6 +278,40 @@ final class TheftPadUITests: XCTestCase {
         choose(["Resume Game"])
     }
 
+    /// The README's pictures (scripts/readme-images.sh): the controls on foot and in a car, the three-dot menu, its
+    /// Controls group and the Touch Control Settings panel, over TP_README_BACKDROP in place of the game.
+    /// Starts beside a parked car (scripts/sim-play-city.sh ste).
+    func testReadmeImages() {
+        let fire = button("fire")
+        XCTAssertTrue(fire.waitForExistence(timeout: 60))
+        XCTAssertTrue(waitForLabel(fire, "Fire", timeout: 60), "the city did not start")
+        pause(4)
+        snapshot("readme-on-foot")
+        let enter = button("enter")
+        var driving = false
+        for attempt in 0..<4 where !driving {
+            if attempt > 0 {
+                hold(app.otherElements["move"], towards: CGVector(dx: 0.0, dy: 0.5), seconds: 1.0)
+            }
+            enter.press(forDuration: 0.6)
+            driving = waitForLabel(enter, "Exit vehicle", timeout: 15)
+        }
+        XCTAssertTrue(driving, "the player did not get into a car")
+        pause(3)
+        snapshot("readme-driving")
+        button("TheftPadMenu").tap()
+        XCTAssertTrue(app.buttons["Controls"].firstMatch.waitForExistence(timeout: 10))
+        pause(2)
+        snapshot("readme-menu")
+        app.buttons["Controls"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Aim Stick"].firstMatch.waitForExistence(timeout: 10))
+        pause(2)
+        snapshot("readme-menu-controls")
+        app.buttons["Touch Control Settings…"].firstMatch.tap()
+        pause(3)
+        snapshot("readme-settings")
+    }
+
     /// Default layouts on foot and in a car. Starts beside a parked car (scripts/sim-play-city.sh ste).
     /// With reG2's TWIN STICK controls (port_controls = 1 in gta2_registry.ini): the aim stick shows on foot.
     func testTwinStickShowsAimStick() {
@@ -346,14 +381,6 @@ final class TheftPadUITests: XCTestCase {
             for identifier in gameplayControls where identifier != "gas" && identifier != "brake" {
                 XCTAssertNotNil(frames[identifier], "\(identifier) is missing from the layout editor")
             }
-            // For docs/readme: the controls' frames (scripts/readme-controls-image.py cuts them out of the
-            // screenshot, without the game behind them).
-            let window = app.windows.firstMatch.frame
-            let entries = (gameplayControls + ["TheftPadMenu"]).compactMap { id -> String? in
-                guard let f = frames[id] else { return nil }
-                return "\"\(id)\": [\(f.minX), \(f.minY), \(f.width), \(f.height)]"
-            }
-            print("TP-FRAMES {\"window\": [\(window.width), \(window.height)], \(entries.joined(separator: ", "))}")
             checkLayout(index == 0 ? "all-controls" : "all-controls-left-handed")
             app.buttons["Finish moving touch controls"].firstMatch.tap()
             pause(2)

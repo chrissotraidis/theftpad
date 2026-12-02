@@ -352,6 +352,7 @@ static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
 
     UIView *_settingsPanel;
     UISlider *_opacitySlider;
+    UIStackView *_settingsStack;
     UISlider *_sizeSlider;
     UISlider *_selectedSizeSlider;
     UISwitch *_hideControlsSwitch;
@@ -838,10 +839,14 @@ static CGRect TPFrameAtNormalizedCenter(CGRect safe, CGFloat x, CGFloat y, CGFlo
     CGFloat menuInset = 12.0;
     _menuButton.frame = CGRectMake(CGRectGetMaxX(safe) - menuSide - menuInset, CGRectGetMinY(safe) + menuInset,
                                    menuSide, menuSide);
-    // Beside the menu button, as tall as the screen allows: on an iPhone in
+    // Beside the menu button, as tall as its rows (the 50-point header and
+    // the stack's 8-point margins) or the screen allows: on an iPhone in
     // landscape every row still fits or scrolls.
     CGFloat panelWidth = MIN(380.0, CGRectGetWidth(safe) - menuSide - 3.0 * menuInset);
-    CGFloat panelHeight = MIN(470.0, CGRectGetHeight(safe) - 2.0 * menuInset);
+    CGFloat rowsHeight = [_settingsStack systemLayoutSizeFittingSize:CGSizeMake(panelWidth - 32.0, 0)
+                                       withHorizontalFittingPriority:UILayoutPriorityRequired
+                                             verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height;
+    CGFloat panelHeight = MIN(50.0 + rowsHeight + 16.0, CGRectGetHeight(safe) - 2.0 * menuInset);
     _settingsPanel.frame = CGRectMake(CGRectGetMaxX(safe) - menuSide - 2.0 * menuInset - panelWidth,
                                       CGRectGetMinY(safe) + menuInset, panelWidth, panelHeight);
     CGFloat editorWidth = MIN(560.0, CGRectGetWidth(safe) - 24.0);
@@ -939,7 +944,7 @@ static CGRect TPFrameAtNormalizedCenter(CGRect safe, CGFloat x, CGFloat y, CGFlo
     reset.layer.cornerRadius = 10.0;
     [reset addTarget:self action:@selector(confirmResetLayout) forControlEvents:UIControlEventTouchUpInside];
 
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
+    _settingsStack = [[UIStackView alloc] initWithArrangedSubviews:@[
         [self settingsRowWithTitle:@"Opacity" control:_opacitySlider],
         [self settingsRowWithTitle:@"All sizes" control:_sizeSlider],
         [self settingsRowWithTitle:@"Floating move stick" control:_floatingSwitch],
@@ -949,6 +954,7 @@ static CGRect TPFrameAtNormalizedCenter(CGRect safe, CGFloat x, CGFloat y, CGFlo
         [self settingsRowWithTitle:@"Move controls" control:_editLayoutSwitch],
         reset,
     ]];
+    UIStackView *stack = _settingsStack;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 6.0;

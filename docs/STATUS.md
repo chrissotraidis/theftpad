@@ -91,8 +91,8 @@ ES in software, a few frames a second).
   build does (patch 0003); SDL's iOS display modes are in points.
 - **Background:** SDL 3.4 sends lifecycle events only to event watchers, so a
   watch sets a flag and reG2's message loop waits on it (patch 0003).
-- **Screenshots:** the repository keeps only TheftPad's own interface and icon;
-  game frames from test runs stay in ignored `build/uitest`.
+- **Screenshots:** the repository keeps only TheftPad's own interface, icon and
+  README backdrop; game frames from test runs stay in ignored `build/uitest`.
 
 ## Next objective
 
