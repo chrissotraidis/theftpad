@@ -15,7 +15,7 @@ The state a later session resumes from. Keep it short and current.
 | Step | Command | State |
 |---|---|---|
 | Upstream and sources | `scripts/bootstrap-dependencies.sh` | works |
-| iOS libraries | `scripts/ios-build-deps.sh [device\|simulator]` | Simulator built; device pending |
+| iOS libraries | `scripts/ios-build-deps.sh [device\|simulator]` | both built |
 | Engine | `scripts/ios-build-engine.sh [device\|simulator]` | both built |
 | App | `scripts/ios-build-app.sh [device\|simulator] [Debug\|Release]` | Simulator Debug, device Release (unsigned), device Debug (signed, team `VKDH2T9UTF`) |
 | IPA | `scripts/package-ios.sh` | `dist/TheftPad-0.1.0-unsigned.ipa`, audit passes |
@@ -27,6 +27,7 @@ The state a later session resumes from. Keep it short and current.
 
 | What | Where | Evidence |
 |---|---|---|
+| Steam folder import, Downtown at 2732×2048 in landscape, touch movement, action buttons and ••• pause/resume | Physical 12.9-inch iPad Pro M2, iPadOS 27.2.1 | Device log, XCUITest and local frame inspection in [Testing](TESTING.md) |
 | reG2 builds and plays natively on arm64 macOS: intro, CHOOSE YOUR STYLE, start menu, Downtown gameplay, HUD, audio to file | MacBook Air M2, macOS 27.2 | headless run with `GTA2_INPUT`, frame captures |
 | Engine loads in the app, enters the game folder, finds complete data (22/22 music) | iPad Pro 13-inch (M5) Simulator, iOS 27.2 | `TheftPad.log` |
 | OpenGL ES 3.0 on SDL's view framebuffer, frames on screen | Simulator | `GTA2GL_CAPTURE` read-back, XCUITest screenshots |
@@ -44,7 +45,7 @@ The state a later session resumes from. Keep it short and current.
 
 ## Not yet verified
 
-Anything on a physical device; import through the document picker; a mission
+Import through the document picker; a mission
 completed and failed, respect and wanted levels (an attempt with the
 get_all_weapons debug setting gave no weapon); church saves; sound heard on a
 device (the radio's station streams switch with the car, by `lsof`); physical
@@ -58,8 +59,8 @@ ES in software, a few frames a second).
 - OpenAL Soft (3D SOUND) loads on iOS; its sound is unheard on a device so far.
 - Reimporting or removing data from the three-dot menu closes the app (the engine
   is loaded once from the game folder).
-- The development Mac is a MacBook Air M2 (24 GB), not Excalibur; no physical
-  iPad was visible to `devicectl`.
+- Build 23 was installed on the M2 iPad Pro. Physical TV output and Xbox
+  play remain on the hands-on checklist.
 
 ## Decisions
 

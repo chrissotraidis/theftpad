@@ -1,6 +1,6 @@
 # Testing
 
-Last updated: 2026-12-01
+Last updated: 2026-12-04
 
 ## Principles
 
@@ -77,6 +77,25 @@ On 3 December 2026 at `f310b9a`:
 | Whole UI suite (`scripts/ios-uitest-suite.sh`), iPhone 17 Pro Simulator, iOS 26.5 | 13 of 13 pass |
 | Install and play on an iPad | Not run: no device connected |
 
+## Physical iPad and landscape repair (3–4 December 2026)
+
+12.9-inch iPad Pro (6th generation, M2), iPadOS 27.2.1 (24B156).
+The Steam copy in `ref/` supplied all 24 essential files and 22 music tracks.
+
+| Build and scenario | Result |
+|---|---|
+| 0.1.0 (21), first install and `testImportFromTheftPadFolder` | Passed on the iPad. The import completed and reG2 presented its frontend on the Apple M2 GPU with CoreAudio initialized. |
+| 0.1.0 (22), start Downtown in landscape | Reproduced the cropped frame. The engine selected 2048×2732 for a 2732×2048 display. Jump was below the visible window. |
+| 0.1.0 (23), revision `0fd938f`, same iPad and same gameplay test | The engine selected 2732×2048. The captured city fills the frame, the action buttons fit and ••• is at the upper right. `testTouchControlsPlayTheGame` passed through movement, fire, jump, weapon cycling, menu and resume. |
+| Build 23 with a local input probe on the same iPad | Apple's virtual extended controller hid the move stick, SDL read its A press, and ••• passed hit testing. Disconnect restored the stick. Both touch triggers reported 0, 16383 and 32767 at release, half and full pressure. The regular signed build was reinstalled and launched afterward. |
+| iPad Air 11-inch (M4) Simulator, iPadOS 27.0, ••• and touch controls after rotation | `testIPadWindowRotationKeepsControlsAndMenu` passed in portrait and landscape. The physical iPad returned to landscape immediately during the separate forced-portrait attempt. |
+| Simulator TVOut | The same game process survived cycling the virtual 720×480 output off and on. The secondary framebuffer was black with the game on the iPad screen. Moving gameplay to a physical display, its picture, and cable reconnection remain unverified. |
+| Private PadMint checkout build, Apple Python 3.9.6 | PadMint main `f9d222d` built and audited a personal iOS package from the repository recipe. The release player check stopped at the catalog preflight because TheftPad has no public catalog entry. |
+
+The XCTest results and gameplay frames remain in the ignored `build/uitest/`
+directory. Physical Xbox buttons, sticks and triggers, HDMI, sound quality,
+two-thumb driving and sustained frame rate still need hands-on testing.
+
 ## Remaining acceptance checks
 
 ### Interface (2026-12-01)
@@ -130,7 +149,7 @@ For the owner, on the iPad Pro 12.9-inch (M2), with the signed build:
    CONTROLS.
 7. Touch Control Settings: opacity, size, Move controls, left-handed, reset.
 8. Saves: SAVE AND QUIT, relaunch, LOAD GAME; a church save.
-9. A Bluetooth controller: the overlay hides, the game plays, disconnect.
+9. Connect an Xbox controller, check that only ••• remains, drive with the sticks and triggers, then disconnect and resume by touch.
 10. Home screen and back, Control Center, a 20-minute session for speed and heat.
 
 On the iPad Pro 12.9-inch (M2), then an iPhone:

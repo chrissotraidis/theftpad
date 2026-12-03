@@ -96,7 +96,9 @@ final class TheftPadUITests: XCTestCase {
             XCTAssertGreaterThan(menu.frame.midX, window.frame.maxX - 100, "menu must follow the window’s right edge")
             XCTAssertTrue(window.frame.contains(button("fire").frame))
             XCTAssertTrue(button("fire").isHittable)
-            choose(["Resume Game"])
+            menu.tap()
+            XCTAssertTrue(app.buttons["Controls"].firstMatch.waitForExistence(timeout: 10))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).tap()
         }
     }
 

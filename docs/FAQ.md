@@ -97,9 +97,10 @@ separate; **Reset This Device Layout** restores the defaults.
 <details>
 <summary>Do controllers work?</summary>
 
-Any controller iOS supports drives the game as soon as it connects, with
-analog driving, twin stick and menus, and the touch controls hide. The game's
-**OPTIONS › CONTROLS** rebinds it.
+TheftPad reads iOS extended gamepads, including compatible Xbox Wireless
+Controllers, through SDL. By default, connecting a controller hides the touch
+controls and keeps **•••** available. Disconnecting restores the touch
+controls. The game's **OPTIONS › CONTROLS** changes bindings.
 
 </details>
 
@@ -128,9 +129,8 @@ Files** first.
 <details>
 <summary>Which devices are supported?</summary>
 
-iPhone and iPad with iOS or iPadOS 16 or later. It has run in the iOS
-Simulator on iPad Pro 13-inch and iPhone 17 Pro; the first physical-device run
-is still to come ([`TESTING.md`](TESTING.md)).
+iPhone and iPad with iOS or iPadOS 16 or later. Downtown and touch controls
+have run on a physical 12.9-inch iPad Pro (M2) with iPadOS 27.2.1 ([`TESTING.md`](TESTING.md)).
 
 </details>
 

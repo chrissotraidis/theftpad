@@ -9,7 +9,7 @@
   <img alt="Native ARM64" src="https://img.shields.io/badge/native-ARM64-30D158">
   <img alt="Built on reG2" src="https://img.shields.io/badge/engine-reG2-FF9F0A">
   <img alt="OpenGL ES renderer" src="https://img.shields.io/badge/renderer-OpenGL%20ES-5E5CE6">
-  <img alt="Physical iPad not yet tested" src="https://img.shields.io/badge/physical%20iPad-not%20yet%20tested-8E8E93">
+  <img alt="Tested on iPad Pro M2" src="https://img.shields.io/badge/iPad%20Pro%20M2-gameplay%20tested-30D158">
   <img alt="Game data not included" src="https://img.shields.io/badge/game%20data-not%20included-FF453A">
   <a href="https://discord.gg/xwHfUD2bxW"><img alt="Join the community on Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white"></a>
 </p>
@@ -104,6 +104,9 @@ Sideloadly or another tool that re-signs it
 **Updating:** install over your existing TheftPad with the same signing team.
 Saves, settings and touch layouts carry over.
 
+PadMint can also build a personal IPA from this private checkout. See the
+[local PadMint instructions](docs/BUILDING.md#private-padmint-build).
+
 Every build step, the Simulator tests and the macOS reference build are in
 [`docs/BUILDING.md`](docs/BUILDING.md).
 
@@ -127,8 +130,9 @@ game. An import never overwrites saves or settings.
 
 ## Testing on your iPad
 
-TheftPad hasn't run on a physical device yet, so the first iPad sessions are
-its acceptance test. The
+The Steam installation was imported on a 12.9-inch iPad Pro (M2) running
+iPadOS 27.2.1. Build 23 reached Downtown at 2732×2048 in landscape and
+passed the touch gameplay and ••• menu test. The
 [iPad hands-on checklist](docs/TESTING.md#ipad-hands-on-checklist) covers the
 import, the ••• menu, walking, driving with two thumbs, the aim stick, touch
 settings, saves, a controller and a 20-minute session.
@@ -169,9 +173,14 @@ stick, left-handed play and hiding the overlay while a controller is
 connected. **Move controls** lets you drag and resize every control, and iPhone
 and iPad keep separate layouts.
 
-A controller works as soon as it connects, and the touch controls hide. The
-touch controls are themselves a gamepad to the game, so its own **OPTIONS ›
-CONTROLS** menu rebinds both.
+Pair an Xbox Wireless Controller in iPad **Settings › Bluetooth**. By default,
+connecting an extended gamepad hides the gameplay controls and leaves **•••**
+available. Disconnect it to bring the touch controls back. Both touch and
+controller bindings use the game's **OPTIONS › CONTROLS** menu.
+
+On iPadOS 26 and later, the game uses its iPad window's dimensions when the
+window rotates or moves to an external display. Physical TV output and HDMI
+disconnect/reconnect are still awaiting a hardware test.
 
 ## The ••• menu
 
@@ -189,15 +198,15 @@ pauses the game while it is open.
 
 | Area | Working now | Known limits |
 |---|---|---|
-| Game | Native ARM64 build of reG2, with all three districts loading and playing in the iOS Simulator | Not yet run on a physical iPhone or iPad |
+| Game | Downtown on iPad Pro M2 and all three districts in the Simulator | Residential and Industrial still need a device run |
 | Touch | On foot, driving, menus, pause and resume, with layouts checked for size, overlap and HUD clearance on iPhone and iPad Simulators | Feel and simultaneous touches need a device |
 | Saves | SAVE AND QUIT, then load after a relaunch, by touch, in the Simulator | Backup to Files not yet tried on a device |
 | Sound | Music, radio stations and 3D sound load | Not yet heard on a device |
-| Controllers | Supported through SDL's gamepad layer | Not yet tried with a real controller |
+| Controllers | Apple Game Controller input through SDL, with automatic touch handoff | Physical Xbox gameplay still needs a hands-on check |
 | Distribution | Development-signed build and an audited unsigned IPA | Private. No release, TestFlight or App Store build |
 
-The Simulator draws OpenGL ES in software, so speed, feel, multi-touch and
-controllers wait for a device. Dated evidence is in
+The Simulator draws OpenGL ES in software. Sustained frame rate, two-thumb
+driving and controller feel still need a hands-on iPad session. Dated evidence is in
 [`docs/TESTING.md`](docs/TESTING.md), and open problems are in
 [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).
 
@@ -254,9 +263,9 @@ deleting the app or changing its signing team.
 <details>
 <summary><strong>Which devices are supported?</strong></summary>
 
-iPhone and iPad with iOS or iPadOS 16 or later. TheftPad has run in the iOS
-Simulator on iPad Pro 13-inch, iPhone 17 Pro and iPhone 17e. The first
-physical-device run is still to come.
+iPhone and iPad with iOS or iPadOS 16 or later. TheftPad has run on a
+12.9-inch iPad Pro (M2) with iPadOS 27.2.1 and in the iOS Simulator on
+iPad Pro 13-inch, iPhone 17 Pro and iPhone 17e.
 
 </details>
 
