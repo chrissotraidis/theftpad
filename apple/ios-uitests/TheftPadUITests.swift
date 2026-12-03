@@ -93,6 +93,8 @@ final class TheftPadUITests: XCTestCase {
             let resized = XCTNSPredicateExpectation(predicate: shape, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 15), .completed)
             XCTAssertTrue(menu.isHittable)
+            XCTAssertGreaterThan(menu.frame.midX, window.frame.maxX - 100, "menu must follow the window’s right edge")
+            XCTAssertTrue(window.frame.contains(button("fire").frame))
             XCTAssertTrue(button("fire").isHittable)
             choose(["Resume Game"])
         }

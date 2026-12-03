@@ -26,12 +26,14 @@ build_platform() {
     if [ ! -f "$P/lib/libopenal.1.dylib" ]; then
         build_openal
     fi
-    if [ -f "$P/.complete" ]; then
+    SDL_PATCH="$ROOT/patches/SDL3/uikit-scene-bounds.patch"
+    if [ -f "$P/.complete" ] && cmp -s "$SDL_PATCH" "$P/.sdl-patch"; then
         echo "ios-build-deps: $PLATFORM already built in $P"
         return
     fi
 
     unpack SDL3-3.4.18.tar.gz
+    patch -s -d "$B/SDL3-3.4.18" -p1 < "$SDL_PATCH"
     # shellcheck disable=SC2086
     cmake -S "$B/SDL3-3.4.18" -B "$B/b_sdl3" $C -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_FRAMEWORK=ON \
           -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_INSTALL_DOCS=OFF
@@ -47,6 +49,11 @@ build_platform() {
     plutil -replace CFBundleVersion -string 3.4.18 "$PLIST"
     plutil -replace MinimumOSVersion -string "$TP_IOS_DEPLOYMENT_TARGET" "$PLIST"
     plutil -replace CFBundleSupportedPlatforms -json "[\"$PLATFORM_NAME\"]" "$PLIST"
+
+    cp "$SDL_PATCH" "$P/.sdl-patch"
+    if [ -f "$P/.complete" ]; then
+        return
+    fi
 
     unpack zlib-1.3.2.tar.gz
     # shellcheck disable=SC2086
