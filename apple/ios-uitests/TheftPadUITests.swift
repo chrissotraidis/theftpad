@@ -78,6 +78,26 @@ final class TheftPadUITests: XCTestCase {
         snapshot("06-game-started")
     }
 
+    func testIPadWindowRotationKeepsControlsAndMenu() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad window resizing")
+        let menu = button("TheftPadMenu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 45))
+        defer { XCUIDevice.shared.orientation = .landscapeLeft }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let window = app.windows.firstMatch
+            let shape = NSPredicate { _, _ in
+                let bounds = window.frame
+                return orientation == .portrait ? bounds.height > bounds.width : bounds.width > bounds.height
+            }
+            let resized = XCTNSPredicateExpectation(predicate: shape, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 15), .completed)
+            XCTAssertTrue(menu.isHittable)
+            XCTAssertTrue(button("fire").isHittable)
+            choose(["Resume Game"])
+        }
+    }
+
     func testMenusAndSettings() {
         pause(30)
         snapshot("01-frontend")

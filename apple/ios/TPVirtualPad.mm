@@ -71,7 +71,10 @@ static const double TPMinimumPressSeconds = 0.10;
         return;
     BOOL trigger = axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
     float clamped = std::clamp(value, trigger ? 0.0f : -1.0f, 1.0f);
-    SDL_SetJoystickVirtualAxis(_joystick, axis, (Sint16)std::lround(clamped * SDL_JOYSTICK_AXIS_MAX));
+    // SDL maps the joystick's entire signed range onto a gamepad trigger's 0…32767.
+    float raw = trigger ? SDL_JOYSTICK_AXIS_MIN + clamped * (SDL_JOYSTICK_AXIS_MAX - SDL_JOYSTICK_AXIS_MIN)
+                        : clamped * SDL_JOYSTICK_AXIS_MAX;
+    SDL_SetJoystickVirtualAxis(_joystick, axis, (Sint16)std::lround(raw));
 }
 
 - (void)releaseAll {

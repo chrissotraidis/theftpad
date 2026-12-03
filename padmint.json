@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "theftpad",
+  "name": "TheftPad",
+  "game": "Grand Theft Auto 2",
+  "kind": "upstream-engine",
+  "status": "experimental",
+  "inputs": [
+    {
+      "type": "gta2-pc-data",
+      "when": "in-app",
+      "formats": [],
+      "description": "Import your own GTA2 installation in TheftPad."
+    }
+  ],
+  "targets": {
+    "ios": {
+      "hosts": {
+        "macos-arm64": "experimental"
+      },
+      "output": "ipa",
+      "check": "ipa",
+      "steps": [
+        {
+          "stage": "dependencies",
+          "command": [
+            "{repo}/scripts/bootstrap-dependencies.sh"
+          ]
+        },
+        {
+          "stage": "engine",
+          "command": [
+            "{repo}/scripts/ios-build-engine.sh",
+            "device"
+          ]
+        },
+        {
+          "stage": "app",
+          "command": [
+            "{repo}/scripts/ios-build-app.sh",
+            "device",
+            "Release"
+          ]
+        },
+        {
+          "stage": "package",
+          "command": [
+            "{repo}/scripts/package-ios.sh",
+            "{repo}/build/ios-app/device/DerivedData/Build/Products/Release-iphoneos/TheftPad.app",
+            "{output}"
+          ]
+        }
+      ]
+    }
+  },
+  "requirements": {
+    "disk_gb": 5,
+    "tools": [
+      {
+        "name": "xcodebuild",
+        "version_args": [
+          "-version"
+        ],
+        "player": true,
+        "note": "Install Xcode with the iOS platform."
+      },
+      {
+        "name": "cmake",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "note": "Install with brew install cmake."
+      },
+      {
+        "name": "ninja",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "note": "Install with brew install ninja."
+      },
+      {
+        "name": "xcodegen",
+        "version_args": [
+          "--version"
+        ],
+        "player": true,
+        "note": "Install with brew install xcodegen."
+      }
+    ]
+  },
+  "publication": {
+    "public_binaries": false,
+    "reason": "Private local builds only. See docs/LEGAL_AND_PROVENANCE.md."
+  }
+}
