@@ -68,6 +68,15 @@ OpenGL ES 3.0 "Apple Software Renderer".
 | Clean clone → `bootstrap-dependencies.sh`, `ios-build-deps.sh all`, `ios-build-engine.sh device`, `ios-build-app.sh device Release`, `package-ios.sh` | Pass (audited IPA; not byte-identical to another build) |
 | Install and play on the iPad Pro 12.9-inch (M2) | Not run: no device connected |
 
+On 3 December 2026 at `f310b9a`:
+
+| Check | Result |
+|---|---|
+| Fresh clone from GitHub → `bootstrap-dependencies.sh`, `ios-build-deps.sh all`, `ios-build-engine.sh device`, `ios-build-app.sh device Release` | Pass |
+| `dist/TheftPad-0.1.0-unsigned.ipa` rebuilt, `audit-ios-package.sh` | Pass, SHA-256 `5862c40f5f2cce9504310518f81e0efc9808084fb9bc3b0598977b1f45896144` |
+| Whole UI suite (`scripts/ios-uitest-suite.sh`), iPhone 17 Pro Simulator, iOS 26.5 | 13 of 13 pass |
+| Install and play on an iPad | Not run: no device connected |
+
 ## Remaining acceptance checks
 
 ### Interface (2026-12-01)

@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="#get-theftpad"><strong>Get TheftPad</strong></a> ·
+  <a href="#testing-on-your-ipad">Test on iPad</a> ·
   <a href="#touch-controls">Touch controls</a> ·
   <a href="#the--menu">Menu</a> ·
   <a href="#current-status">Status</a> ·
@@ -90,8 +91,14 @@ xcrun devicectl device install app --device <udid> \
 `<team-id>` is your Apple development team and `<udid>` comes from
 `xcrun devicectl list devices`.
 
+Before the first install, connect the iPad by cable, trust the Mac, and turn on
+**Settings › Privacy & Security › Developer Mode** (the iPad restarts). A
+build signed with a free Apple ID stops opening after seven days, and a paid
+developer account's build lasts a year. Install again to renew it. Saves stay.
+
 **Unsigned IPA:** run `./scripts/ios-build-app.sh device Release`, then
-`./scripts/package-ios.sh`, and re-sign the IPA with the tool you already use
+`./scripts/package-ios.sh`, and install the IPA with AltStore, SideStore,
+Sideloadly or another tool that re-signs it
 ([`docs/INSTALL_IPA.md`](docs/INSTALL_IPA.md)).
 
 **Updating:** install over your existing TheftPad with the same signing team.
@@ -117,6 +124,20 @@ TheftPad checks the files, copies them into its own storage and starts the
 game. An import never overwrites saves or settings.
 
 <br clear="right">
+
+## Testing on your iPad
+
+TheftPad hasn't run on a physical device yet, so the first iPad sessions are
+its acceptance test. The
+[iPad hands-on checklist](docs/TESTING.md#ipad-hands-on-checklist) covers the
+import, the ••• menu, walking, driving with two thumbs, the aim stick, touch
+settings, saves, a controller and a 20-minute session.
+
+If something goes wrong, open a
+[bug report](https://github.com/chrissotraidis/theftpad/issues/new?template=bug_report.yml)
+with the build from **••• › Help & About › About TheftPad** and the log from
+**••• › Help & About › Share Diagnostic Log…**. Read the log before attaching
+it, and never attach game files or screenshots of the game.
 
 ## Touch controls
 
@@ -253,8 +274,9 @@ in the [full FAQ](docs/FAQ.md).
 | [`docs/`](docs/) | Building, testing, status, FAQ, legal |
 
 Never attach game data, saves or game screenshots to an issue or commit.
-Questions and test reports are welcome on
-[Discord](https://discord.gg/xwHfUD2bxW).
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. Commits are credited to
+people only, so they must not carry AI co-author lines. Questions and test
+reports are welcome on [Discord](https://discord.gg/xwHfUD2bxW).
 
 ## Credits
 

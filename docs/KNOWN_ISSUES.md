@@ -1,6 +1,6 @@
 # Known issues
 
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
 1. **No physical-device run yet.** The development-signed device build exists
    and verifies, but no iPhone or iPad was connected while it was built. Device
