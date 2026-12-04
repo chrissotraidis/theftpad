@@ -59,7 +59,7 @@ ES in software, a few frames a second).
 - OpenAL Soft (3D SOUND) loads on iOS; its sound is unheard on a device so far.
 - Reimporting or removing data from the three-dot menu closes the app (the engine
   is loaded once from the game folder).
-- Build 23 was installed on the M2 iPad Pro. Physical TV output and Xbox
+- Build 25 passed the floating-stick gameplay walkthrough on the M2 iPad Pro. Physical TV output and Xbox
   play remain on the hands-on checklist.
 
 ## Decisions

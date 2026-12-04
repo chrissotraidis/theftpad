@@ -1,8 +1,8 @@
 # Known issues
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
-1. **Hardware checks remaining.** Build 23 passed the Downtown touch gameplay
+1. **Hardware checks remaining.** Build 25 passed the touch gameplay
    test on an M2 iPad Pro. Physical Xbox input, TV output, two-thumb driving,
    audio quality and sustained performance still need hands-on testing.
 2. **The Simulator is too slow to play.** It renders OpenGL ES on the CPU: the
