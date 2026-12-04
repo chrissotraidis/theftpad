@@ -64,9 +64,10 @@ targets:
         UILaunchScreen:
           UIColorName: ''
         UIRequiresFullScreen: true
+        UIRequiresFullScreenIgnoredStartingWithVersion: '26'
         UIStatusBarHidden: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         UIApplicationSupportsIndirectInputEvents: true
@@ -80,6 +81,26 @@ targets:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: SDL
                 UISceneDelegateClassName: SDLUIKitSceneDelegate
+  TheftPadTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ${TP_ROOT}/apple/ios-tests
+      - path: ${TP_ROOT}/apple/ios/TPGameOverlay.mm
+      - path: ${TP_ROOT}/apple/ios/TPSettings.mm
+      - path: ${TP_ROOT}/apple/ios/TPVirtualPad.mm
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.theftpad.TheftPadTests
+        GENERATE_INFOPLIST_FILE: YES
+        LD_RUNPATH_SEARCH_PATHS: ['$(inherited)', '@loader_path/Frameworks']
+    dependencies:
+      - framework: ${TP_DEPS}/Frameworks/SDL3.framework
+        embed: true
+      - sdk: GameController.framework
+      - sdk: QuartzCore.framework
+      - sdk: UIKit.framework
+      - sdk: CoreGraphics.framework
   # Simulator tests that play through the touch controls (scripts/ios-uitest.sh).
   TheftPadUITests:
     type: bundle.ui-testing
@@ -100,4 +121,4 @@ schemes:
         TheftPad: all
         TheftPadUITests: [test]
     test:
-      targets: [TheftPadUITests]
+      targets: [TheftPadTests, TheftPadUITests]

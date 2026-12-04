@@ -21,6 +21,9 @@ Clones reG2 into `build/upstream/reG2`, checks out the revision pinned in
 downloads SDL3, OpenAL Soft, unshield, libarchive, zlib and xz at the versions
 and SHA-256 sums reG2 pins (`port/packaging/versions.sh`).
 
+The iOS dependency build applies `patches/SDL3/uikit-scene-bounds.patch` to
+SDL 3.4.18. Scene-backed windows supply their own oriented bounds on iPad.
+
 ## 2. iOS libraries, engine and app
 
 ```sh
@@ -57,6 +60,22 @@ signing material, personal path or credential, and checks the architecture,
 minimum OS, bundle identifier, reG2 revision and licence files. Re-sign the
 app and both frameworks with your identity before installing
 ([`INSTALL_IPA.md`](INSTALL_IPA.md)).
+
+### Private PadMint build
+
+With PadMint's current main checked out on an Apple Silicon Mac and a clean
+TheftPad checkout, run these commands from PadMint:
+
+```sh
+game_checkout=/absolute/path/to/theftpad
+/usr/bin/python3 -m padmint tools theftpad --target ios --repo "$game_checkout"
+/usr/bin/python3 -m padmint build theftpad --target ios --repo "$game_checkout" \
+  --revision "$(git -C "$game_checkout" rev-parse HEAD)"
+```
+
+The repository recipe builds and audits the personal IPA. Game data is
+imported after installation. The public catalog and its release player check
+require a catalog entry. TheftPad is private.
 
 ## 4. Game data
 

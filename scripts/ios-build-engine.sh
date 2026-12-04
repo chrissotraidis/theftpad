@@ -13,7 +13,7 @@ case $PLATFORM in
 esac
 P="$ROOT/build/ios-deps/$PLATFORM"
 B="$ROOT/build/ios-engine/$PLATFORM"
-[ -f "$P/.complete" ] || "$ROOT/scripts/ios-build-deps.sh" "$PLATFORM"
+"$ROOT/scripts/ios-build-deps.sh" "$PLATFORM"
 VERSION=$(sed -n 's/^TP_VERSION=//p' "$ROOT/scripts/pins.sh")
 
 # Source paths in the binary (the game's error messages, debug information) relative to the checkout.

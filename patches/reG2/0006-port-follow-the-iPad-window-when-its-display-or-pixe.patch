@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Chris Sotraidis <56282582+chrissotraidis@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 23:41:01 +0900
+Subject: [PATCH 6/6] port: follow the iPad window when its display or pixel
+ size changes
+
+---
+ Source/winmain.cpp                |  8 ++++++++
+ port/compat/src/ios_host.cpp      | 18 ++++++++++++++++++
+ port/compat/src/port_platform.hpp |  1 +
+ port/compat/src/video_port.cpp    |  6 ++++++
+ port/compat/src/window.cpp        |  7 +++++++
+ 5 files changed, 40 insertions(+)
+
+diff --git a/Source/winmain.cpp b/Source/winmain.cpp
+index fe05d9ebe..579a2c4ba 100644
+--- a/Source/winmain.cpp
++++ b/Source/winmain.cpp
+@@ -2353,6 +2353,8 @@ EXPORT LRESULT __stdcall WindowProc(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM l
+ 
+ #if defined(__EMSCRIPTEN__)
+ extern "C" void port_WebYield();
++#elif defined(GTA2_PORT_IOS)
++bool port_IosWindowResizeReady();
+ #endif
+ 
+ MATCH_FUNC(0x5E53F0)
+@@ -2513,6 +2515,12 @@ s32 __stdcall GameWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lp
+ #if defined(__EMSCRIPTEN__)
+             // Port: the browser draws the canvas and delivers input only while the game's loop yields to it.
+             port_WebYield();
++#elif defined(GTA2_PORT_IOS)
++            if (port_IosWindowResizeReady())
++            {
++                SetVideoModeFromSettings();
++                OnVideoModeChanged();
++            }
+ #endif
+             MSG msg;
+             if (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE))
+diff --git a/port/compat/src/ios_host.cpp b/port/compat/src/ios_host.cpp
+index cad0795bd..9b2b8c30d 100644
+--- a/port/compat/src/ios_host.cpp
++++ b/port/compat/src/ios_host.cpp
+@@ -9,6 +9,7 @@ namespace
+ {
+ Reg2HostCallbacks sCallbacks;
+ bool sInBackground;
++Uint64 sResizeDeadline;
+ 
+ // SDL sends the app's lifecycle events only to event watchers, from inside UIKit's callbacks (SDL_SendAppEvent).
+ bool SDLCALL WatchLifecycle(void*, SDL_Event* pEvent)
+@@ -53,6 +54,23 @@ extern "C" int reg2_GameState(void)
+     return state;
+ }
+ 
++// Apply the new resolution between game frames once live window resizing settles.
++void port_IosWindowResized()
++{
++    sResizeDeadline = SDL_GetTicks() + 200;
++}
++
++bool port_IosWindowResizeReady()
++{
++    if (!sResizeDeadline || sInBackground || SDL_GetTicks() < sResizeDeadline ||
++        !(port_GameRunning() || port_FrontendActive()))
++    {
++        return false;
++    }
++    sResizeDeadline = 0;
++    return true;
++}
++
+ void port_IosWindowCreated(SDL_Window* pWindow)
+ {
+     SDL_AddEventWatch(WatchLifecycle, NULL);
+diff --git a/port/compat/src/port_platform.hpp b/port/compat/src/port_platform.hpp
+index 7dda7596f..e8f261ba9 100644
+--- a/port/compat/src/port_platform.hpp
++++ b/port/compat/src/port_platform.hpp
+@@ -37,6 +37,7 @@ SDL_Window* port_MainSDLWindow();
+ // compat/src/ios_host.cpp
+ void port_IosWindowCreated(SDL_Window* pWindow);
+ void port_IosWaitWhileInBackground();
++void port_IosWindowResized();
+ // The largest of the window's safe-area insets, as a fraction of its width or height (the HUD's minimum margin).
+ float port_IosSafeAreaFraction();
+ #endif
+diff --git a/port/compat/src/video_port.cpp b/port/compat/src/video_port.cpp
+index 93490573e..4f280099a 100644
+--- a/port/compat/src/video_port.cpp
++++ b/port/compat/src/video_port.cpp
+@@ -397,6 +397,12 @@ void port_UpdateGameResolution()
+         {
+             port_WebCanvasResized();
+         }
++#elif defined(GTA2_PORT_IOS)
++        if (sVidSystem && sVidSystem->HasContext() &&
++            (w != (int)ScreenGet("full_width", 0) || h != (int)ScreenGet("full_height", 0)))
++        {
++            port_IosWindowResized();
++        }
+ #endif
+         ScreenSet("full_width", w);
+         ScreenSet("full_height", h);
+diff --git a/port/compat/src/window.cpp b/port/compat/src/window.cpp
+index df7418c2a..abf07cde4 100644
+--- a/port/compat/src/window.cpp
++++ b/port/compat/src/window.cpp
+@@ -89,6 +89,10 @@ void Translate(const SDL_Event& e)
+             }
+             port_UpdateGameResolution();
+             break;
++#if defined(GTA2_PORT_IOS)
++        case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
++        case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
++#endif
+         case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+         case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+             port_UpdateGameResolution();
+@@ -136,10 +140,13 @@ void port_SetFullscreen(HWND h, bool fullscreen)
+     if (h)
+     {
+         sFullscreen = fullscreen;
++#if !defined(GTA2_PORT_IOS)
++        // UIKit owns the display mode when an iPad window moves to a TV.
+         if (fullscreen)
+         {
+             SDL_SetWindowFullscreenMode(W(h)->mSdl, port_FullscreenMode());
+         }
++#endif
+         SDL_SetWindowFullscreen(W(h)->mSdl, fullscreen);
+     }
+ }

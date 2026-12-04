@@ -13,7 +13,7 @@ case $PLATFORM in
     simulator) SDK=iphonesimulator; DESTINATION="generic/platform=iOS Simulator" ;;
     *) echo "usage: ios-build-app.sh [device|simulator] [Debug|Release]" >&2; exit 1 ;;
 esac
-[ -d "$ROOT/build/ios-engine/$PLATFORM/reg2.framework" ] || "$ROOT/scripts/ios-build-engine.sh" "$PLATFORM"
+"$ROOT/scripts/ios-build-engine.sh" "$PLATFORM"
 
 OUT="$ROOT/build/ios-app/$PLATFORM"
 mkdir -p "$OUT" "$ROOT/build/ios-app/Notices"

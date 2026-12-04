@@ -78,6 +78,30 @@ final class TheftPadUITests: XCTestCase {
         snapshot("06-game-started")
     }
 
+    func testIPadWindowRotationKeepsControlsAndMenu() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad window resizing")
+        let menu = button("TheftPadMenu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 45))
+        defer { XCUIDevice.shared.orientation = .landscapeLeft }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let window = app.windows.firstMatch
+            let shape = NSPredicate { _, _ in
+                let bounds = window.frame
+                return orientation == .portrait ? bounds.height > bounds.width : bounds.width > bounds.height
+            }
+            let resized = XCTNSPredicateExpectation(predicate: shape, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [resized], timeout: 15), .completed)
+            XCTAssertTrue(menu.isHittable)
+            XCTAssertGreaterThan(menu.frame.midX, window.frame.maxX - 100, "menu must follow the window’s right edge")
+            XCTAssertTrue(window.frame.contains(button("fire").frame))
+            XCTAssertTrue(button("fire").isHittable)
+            menu.tap()
+            XCTAssertTrue(app.buttons["Controls"].firstMatch.waitForExistence(timeout: 10))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).tap()
+        }
+    }
+
     func testMenusAndSettings() {
         pause(30)
         snapshot("01-frontend")
@@ -103,7 +127,9 @@ final class TheftPadUITests: XCTestCase {
         enterGame()
         pause(6)
         snapshot("10-in-game")
-        hold(app.otherElements["move"], towards: CGVector(dx: 0.5, dy: 0.0), seconds: 4)
+        let pickup = app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.72))
+        pickup.press(forDuration: 0.05, thenDragTo: pickup.withOffset(CGVector(dx: 0, dy: -85)),
+                     withVelocity: .fast, thenHoldForDuration: 4)
         snapshot("11-after-walking")
         button("fire").press(forDuration: 1.5)
         snapshot("12-after-firing")

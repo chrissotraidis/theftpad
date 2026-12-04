@@ -1,11 +1,10 @@
 # Known issues
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
-1. **No physical-device run yet.** The development-signed device build exists
-   and verifies, but no iPhone or iPad was connected while it was built. Device
-   rendering, touch feel, simultaneous touches, performance, audio and
-   lifecycle on hardware are unverified.
+1. **Hardware checks remaining.** Build 25 passed the touch gameplay
+   test on an M2 iPad Pro. Physical Xbox input, TV output, two-thumb driving,
+   audio quality and sustained performance still need hands-on testing.
 2. **The Simulator is too slow to play.** It renders OpenGL ES on the CPU: the
    intro and menus run at a few frames a second and a city takes minutes to
    start, with reG2's ambient occlusion pass alone taking several. Simulator
