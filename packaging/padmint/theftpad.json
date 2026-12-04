@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "theftpad",
+  "repo_url": "https://github.com/chrissotraidis/theftpad",
+  "name": "TheftPad",
+  "game": "Grand Theft Auto 2",
+  "player_targets": ["ios"],
+  "ios_hosts": ["macos-arm64"],
+  "free_space_gb": 5,
+  "player_game_file": "in-app",
+  "player_help": "https://github.com/chrissotraidis/theftpad#get-theftpad",
+  "reviewed_revision": null,
+  "notes": "Private catalog candidate for local testing. The game repository owns the recipe. Each player supplies their own PC game data in TheftPad.",
+  "manifest": null,
+  "before_build": {
+    "commands": ["brew install cmake ninja xcodegen"]
+  },
+  "player_next": {
+    "ios": {
+      "sideload": true,
+      "steps": [
+        "Open TheftPad and use Choose GTA2 Folder or File… to import your own GTA2 PC installation from Files.",
+        "Keep the same signing identity and install updates over the existing app to retain saves, imported data and touch settings."
+      ]
+    }
+  }
+}

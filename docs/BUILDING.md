@@ -77,6 +77,30 @@ The repository recipe builds and audits the personal IPA. Game data is
 imported after installation. The public catalog and its release player check
 require a catalog entry. TheftPad is private.
 
+### Rehearse the PadMint player build privately
+
+Run `scripts/prepare-padmint-recipe.sh` to stage the versioned recipe and
+`SHA256SUMS` in a fresh directory under `build/recipes/`. The separate
+catalog candidate lives in `packaging/padmint/theftpad.json`.
+
+From the TheftPad checkout, use a temporary copy of PadMint's current
+`main` to test the candidate. The player check clones the committed TheftPad
+revision, starts with an empty PadMint home and uses Apple's Python.
+
+```sh
+game_checkout="$PWD"
+padmint_repo=/absolute/path/to/padmint
+git -C "$padmint_repo" fetch origin main
+staging=$(mktemp -d)
+git -C "$padmint_repo" archive FETCH_HEAD | tar -x -C "$staging"
+cp packaging/padmint/theftpad.json "$staging/catalog/"
+"$staging/scripts/player-check.sh" theftpad ios - "$game_checkout"
+```
+
+This tests the proposed catalog entry locally. The public player check uses
+the actual PadMint catalog. See [Legal and provenance](LEGAL_AND_PROVENANCE.md#recipe-only-distribution)
+for the source and binary distribution status.
+
 ## 4. Game data
 
 On the Mac, check a copy and optionally send it to a device or Simulator:

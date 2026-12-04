@@ -11,7 +11,7 @@ trademarks of Take-Two Interactive.
 | Part | Origin | Licence |
 |---|---|---|
 | `apple/`, `scripts/`, `cmake/`, `docs/` | Written for TheftPad; the touch overlay, menu and settings adapt SunPad's `SunPadGameOverlay` and `SunPadSettings` by the same author | AGPL-3.0-or-later (`LICENSE`) |
-| `patches/reG2/` | TheftPad's changes to reG2's `port/` | AGPL-3.0-or-later, as the code it changes |
+| `patches/reG2/` | TheftPad's changes to the reG2 port. The display patch also touches `Source/winmain.cpp`. | reG2 licenses its port under AGPL-3.0-or-later. The separate game-code limitation below also matters for the display patch. |
 | App icon | Original AI-generated artwork (`apple/ios/Assets.xcassets/AppIcon.appiconset/PROVENANCE.md`) | Part of TheftPad |
 
 TheftPad is AGPL-3.0-or-later because it modifies and links reG2's port code,
@@ -52,6 +52,17 @@ permits combining with.
    package that contains one.
 5. **App Store distribution is out of scope.** The unlicensed game code and the
    trademarks make it unsuitable without permission from the rights holders.
+
+## Recipe-only distribution
+
+The two PadMint recipe assets contain JSON build instructions and a checksum.
+A player would also need access to this repository at the tagged revision.
+The sixth reG2 patch includes surrounding lines from `Source/winmain.cpp`;
+publishing the current source tree or its history would expose those lines.
+The pinned upstream notice distinguishes its permission to combine the port
+with the reconstructed game from permission to distribute the game code.
+Review the source and patch contents separately from any proposed binary
+distribution before changing this project's private status. [Upstream notice](https://github.com/reG2-project/reG2/blob/049db766aeafe257fe32656629dbeb3da4c54a9e/port/NOTICE)
 
 ## The owner's game data
 
