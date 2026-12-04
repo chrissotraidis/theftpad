@@ -127,7 +127,9 @@ final class TheftPadUITests: XCTestCase {
         enterGame()
         pause(6)
         snapshot("10-in-game")
-        hold(app.otherElements["move"], towards: CGVector(dx: 0.5, dy: 0.0), seconds: 4)
+        let pickup = app.coordinate(withNormalizedOffset: CGVector(dx: 0.38, dy: 0.72))
+        pickup.press(forDuration: 0.05, thenDragTo: pickup.withOffset(CGVector(dx: 0, dy: -85)),
+                     withVelocity: .fast, thenHoldForDuration: 4)
         snapshot("11-after-walking")
         button("fire").press(forDuration: 1.5)
         snapshot("12-after-firing")

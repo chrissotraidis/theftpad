@@ -50,8 +50,7 @@ static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
 
 @interface TPStickView : UIView
 @property(nonatomic, copy) void (^valueChanged)(float x, float y);
-/* Floating: the stick centres where the thumb lands, anywhere around its
- * resting place (MeleePadFloatingStickView). */
+/* Floating sticks use the first touch as their origin. */
 @property(nonatomic, assign) BOOL floating;
 - (void)applyBaseColor:(UIColor *)baseColor thumbColor:(UIColor *)thumbColor;
 - (void)reset;
@@ -83,8 +82,6 @@ static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    if (_touch != nil)
-        [self reset];
     [self placeDisc];
 }
 
@@ -99,9 +96,7 @@ static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
     _thumb.layer.cornerRadius = thumb * 0.5;
     CGFloat travel = std::max<CGFloat>(0.0, (side - thumb) * 0.5 - 4.0);
     _thumb.center = CGPointMake(side * 0.5 + _valueX * travel, side * 0.5 + _valueY * travel);
-    // At rest a floating stick shows where it lives, fainter; held, it shows
-    // where it is.
-    _disc.alpha = self.floating && _touch == nil ? 0.45 : 1.0;
+    _disc.hidden = self.floating && _touch == nil;
 }
 
 - (void)applyBaseColor:(UIColor *)baseColor thumbColor:(UIColor *)thumbColor {
@@ -110,10 +105,10 @@ static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
 }
 
 - (void)setFloating:(BOOL)floating {
-    if (_floating != floating)
-        [self reset];
+    if (_floating == floating)
+        return;
     _floating = floating;
-    [self placeDisc];
+    [self reset];
 }
 
 - (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
@@ -388,7 +383,19 @@ static UIImage *TPSymbol(NSArray<NSString *> *names, CGFloat pointSize) {
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit = [super hitTest:point withEvent:event];
-    return hit == self ? nil : hit;
+    if (hit != self)
+        return hit;
+    // Buttons get first pick. During play the empty lower thumb area also
+    // picks up movement, including when the layout is mirrored.
+    if (_moveStick.floating && !_moveStick.hidden && _settingsPanel.hidden &&
+        (_gameState & REG2_STATE_IN_GAME) && !(_gameState & REG2_STATE_PAUSED)) {
+        CGRect safe = TPSafeArea(self);
+        BOOL right = point.x >= CGRectGetMidX(safe);
+        if (CGRectContainsPoint(safe, point) && point.y >= CGRectGetMidY(safe) &&
+            right == TPSettings.sharedSettings.leftHanded)
+            return _moveStick;
+    }
+    return nil;
 }
 
 #pragma mark - Three-dot menu (MeleePad's)

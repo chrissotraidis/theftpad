@@ -1,10 +1,6 @@
 # TheftPad
 
 <p align="center">
-  <img src="apple/ios/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="128" height="128" alt="TheftPad icon: a red cartoon getaway car seen from above on an orange and purple city grid">
-</p>
-
-<p align="center">
   <img alt="iOS and iPadOS 16+" src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-0A84FF?logo=apple">
   <img alt="Native ARM64" src="https://img.shields.io/badge/native-ARM64-30D158">
   <img alt="Built on reG2" src="https://img.shields.io/badge/engine-reG2-FF9F0A">
@@ -29,7 +25,7 @@ touch controls, controller support and the ••• menu of MeleePad and SunPad
 GTA2. You build it on your Mac and import your own copy of the PC game on the
 device.
 
-![TheftPad's touch controls on iPad: the floating move stick and weapon pill on the left, the green fire button, red jump button, car and horn buttons, next-weapon and pause pills on the right, and the ••• menu button in the corner](docs/readme/theftpad-on-foot-ipad.jpg)
+![TheftPad's touch controls on iPad: the move stick and weapon pill on the left, the green fire button, red jump button, car and horn buttons, next-weapon and pause pills on the right, and the ••• menu button in the corner](docs/readme/theftpad-on-foot-ipad.jpg)
 
 <sub>TheftPad's controls and menus are shown over an original illustrated city
 that stands in for the game in every picture here. The repository contains no
@@ -152,7 +148,7 @@ letter.
 
 | MeleePad slot | TheftPad control | Does |
 |---|---|---|
-| Main stick | Move stick, floating (it centres where your thumb lands) | Walk, steer, move through menus |
+| Main stick | Floating move stick (touch the lower-left play area to show it, drag to move, lift to hide it) | Walk, steer, move through menus |
 | A, large green | Target | Fire (✓ in menus) |
 | B, red | Arrow | Jump (P is the handbrake in a vehicle, back in menus) |
 | X, light | Car | Get in a vehicle (walking figure to get out) |
