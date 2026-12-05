@@ -1,6 +1,6 @@
 # Testing
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 ## Principles
 
@@ -136,6 +136,23 @@ frames). The `testInterfaceLayout` run on the iPad Pro 13-inch Simulator times
 out in a city: its software renderer is too slow at that resolution for
 accessibility queries, so the iPad's in-city layout is covered by
 `testAllControlsLayout` (every control placed, from the start menu).
+
+### Display patch and private release checks (5 December 2026)
+
+- **Build 29, revision `5cdf657`.** The 12.9-inch M2 iPad Pro on iPadOS
+  27.2.1 received the signed build in place. Launching with scripted input
+  reached a first city frame at 2732×2048 on the integrated display. The
+  app was then relaunched normally. Two physical UI test attempts timed out
+  enabling Xcode automation before the walkthrough started.
+- **iPad Air 11-inch Simulator, iPadOS 27.0.** In Residential, the engine
+  logged 1640×2360 after rotation to portrait, then 2360×1640 in landscape.
+  `testIPadWindowRotationKeepsControlsAndMenu` and
+  `testTouchControlsPlayTheGame` both passed.
+- **PadMint `7618cb2`.** Its player check with the local catalog candidate
+  built revision `5cdf657` in a fresh clone and empty PadMint home using
+  Apple Python 3.9. The IPA passed its package audit. The staged versioned
+  recipe passed checksum verification and the local catalog audit. The stock
+  public catalog still has no TheftPad entry.
 
 ### iPad hands-on checklist
 

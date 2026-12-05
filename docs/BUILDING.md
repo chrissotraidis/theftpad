@@ -101,6 +101,27 @@ This tests the proposed catalog entry locally. The public player check uses
 the actual PadMint catalog. See [Legal and provenance](LEGAL_AND_PROVENANCE.md#recipe-only-distribution)
 for the source and binary distribution status.
 
+### Prepare a private source snapshot for review
+
+Verify the exported patches against the pinned engine, then archive the
+committed TheftPad tree. The archive includes the app, patches and build
+instructions. Git history, the upstream checkout and imported game data stay
+outside it.
+
+```sh
+. ./scripts/pins.sh
+git -C build/upstream/reG2 diff --exit-code "$REG2_COMMIT" HEAD -- Source
+git apply --numstat patches/reG2/*.patch
+mkdir -p build/source-review
+revision=$(git rev-parse --short HEAD)
+git archive --format=tar.gz --prefix=TheftPad/ \
+  -o "build/source-review/TheftPad-$revision.tar.gz" HEAD
+```
+
+Inspect the paths printed by `git apply`; the current reG2 patches all
+target its licensed `port/` directory. A review of this snapshot covers
+only this revision. Older commits retain the previous display patch.
+
 ## 4. Game data
 
 On the Mac, check a copy and optionally send it to a device or Simulator:
