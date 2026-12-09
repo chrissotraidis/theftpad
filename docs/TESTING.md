@@ -1,6 +1,6 @@
 # Testing
 
-Last updated: 2026-12-05
+Last updated: 2026-12-09
 
 ## Principles
 
@@ -153,6 +153,19 @@ accessibility queries, so the iPad's in-city layout is covered by
   Apple Python 3.9. The IPA passed its package audit. The staged versioned
   recipe passed checksum verification and the local catalog audit. The stock
   public catalog still has no TheftPad entry.
+
+### Public v0.1.0 recipe release checks (9 December 2026)
+
+- **Pre-tag PadMint player check, revision `ba9cc33`.** Built from a fresh clone
+  and empty PadMint home using Apple Python 3.9.6 against PadMint `origin/main`
+  with `packaging/padmint/theftpad.json` staged in `catalog/`. Dependencies,
+  engine (`reg2.framework`), app (`TheftPad.app`) and package completed in
+  114.5 s and passed `scripts/audit-ios-package.sh`.
+- **Release asset audits.** `TheftPad-v0.1.0-padmint.json` and `SHA256SUMS`
+  passed `python3 -m padmint audit` and the release gate (`address-named
+  functions: 0`). PadMint's catalog unit tests (42 tests) passed with
+  `theftpad.json`.
+- **Commit credits CI.** Passed on `main` (`ba9cc33`).
 
 ### iPad hands-on checklist
 
