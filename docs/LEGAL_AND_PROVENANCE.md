@@ -1,10 +1,10 @@
 # Legal and provenance
 
-TheftPad is an unofficial, private compatibility and preservation project. It
-runs Grand Theft Auto 2 natively on iPhone and iPad from a copy of the PC game
-that its owner supplies on the device. It is not affiliated with or endorsed by
-Rockstar Games or Take-Two Interactive. Grand Theft Auto and GTA2 are
-trademarks of Take-Two Interactive.
+TheftPad is an unofficial compatibility and preservation project. It runs Grand
+Theft Auto 2 natively on iPhone and iPad from a copy of the PC game that its
+owner supplies on the device. It is not affiliated with or endorsed by Rockstar
+Games or Take-Two Interactive. Grand Theft Auto and GTA2 are trademarks of
+Take-Two Interactive.
 
 ## What this repository contains
 
@@ -34,12 +34,13 @@ permits combining with.
 
 ## Concrete concerns, recorded rather than resolved
 
-1. **The game code has no licence.** Any build of TheftPad contains compiled
-   gta2_re code. Using it privately on one's own devices is the owner's
-   decision; distributing a build (an IPA, a TestFlight build, a release)
-   passes on code that nobody has licensed. **Keep the repository and every
-   build private** until that has been reviewed. TheftPad does not publish,
-   release or submit anything.
+1. **The game code has no licence.** Any compiled build of TheftPad contains
+   compiled `gta2_re` code. Building it locally on your own Mac for your own
+   devices is your own decision; distributing a compiled build (an IPA, a
+   TestFlight build, a binary release) passes on code that nobody has licensed.
+   **TheftPad does not publish, release or distribute compiled builds.** GitHub
+   releases carry only the PadMint build recipe (`TheftPad-v<version>-padmint.json`)
+   and its `SHA256SUMS`.
 2. **The AGPL applies to reG2-derived code.** Sharing a modified build, or
    letting others use it over a network, requires offering the corresponding
    source (this repository plus the pinned reG2 revision and patches).
@@ -55,17 +56,14 @@ permits combining with.
 
 ## Recipe-only distribution
 
-The two PadMint recipe assets contain JSON build instructions and a checksum.
-A player would also need access to this repository at the tagged revision.
-The current six reG2 patches touch only `port/`. The iOS event pump applies
-pending display changes after UIKit returns to the foreground. Earlier Git
-history still contains patch context from `Source/winmain.cpp`. Use a
-history-free export of the current tree for source review. Changing the
-visibility of this repository would expose those earlier revisions.
-The pinned upstream notice distinguishes its permission to combine the port
-with the reconstructed game from permission to distribute the game code.
-Review the source and patch contents separately from any proposed binary
-distribution before changing this project's private status. [Upstream notice](https://github.com/reG2-project/reG2/blob/049db766aeafe257fe32656629dbeb3da4c54a9e/port/NOTICE)
+GitHub releases publish only two PadMint recipe assets:
+`TheftPad-v<version>-padmint.json` (JSON build instructions) and `SHA256SUMS`.
+No compiled IPA or game code is uploaded to any release. All six current reG2
+patches in `patches/reG2/` touch only reG2's AGPL-licensed `port/` directory
+(the iOS event pump applies pending display changes after UIKit returns to the
+foreground). The pinned upstream notice distinguishes its permission to combine
+the port with the reconstructed game from permission to distribute the game
+code: [Upstream notice](https://github.com/reG2-project/reG2/blob/049db766aeafe257fe32656629dbeb3da4c54a9e/port/NOTICE).
 
 ## The owner's game data
 

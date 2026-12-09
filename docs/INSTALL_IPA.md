@@ -6,8 +6,9 @@ arm64 app for iPhone and iPad (iOS 16 or later) with `SDL3.framework`,
 certificate or provisioning profile. It is for your own devices and is not
 distributed.
 
-1. Build and package it ([`BUILDING.md`](BUILDING.md)), or build a signed
-   copy directly with `TP_DEVELOPMENT_TEAM=<team-id> ./scripts/ios-build-app.sh device Debug`.
+1. Build the IPA with [PadMint](https://github.com/chrissotraidis/padmint) or
+   from source ([`BUILDING.md`](BUILDING.md)), or build a signed copy directly
+   with `TP_DEVELOPMENT_TEAM=<team-id> ./scripts/ios-build-app.sh device Debug`.
 2. Re-sign the IPA with your Apple identity, signing everything in
    `Frameworks` (`SDL3.framework`, `reg2.framework`, `libopenal.1.dylib`)
    along with the app.

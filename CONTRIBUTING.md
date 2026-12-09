@@ -1,6 +1,6 @@
 # Contributing to TheftPad
 
-TheftPad is private. Contributors are people the maintainer has invited.
+Contributions, bug reports and device test reports are welcome.
 
 ## Reporting a problem
 

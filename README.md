@@ -1,12 +1,18 @@
 # TheftPad
 
 <p align="center">
+  <img src="apple/ios/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="128" height="128" alt="TheftPad app icon">
+</p>
+
+<p align="center">
   <img alt="iOS and iPadOS 16+" src="https://img.shields.io/badge/iOS%20%2F%20iPadOS-16%2B-0A84FF?logo=apple">
   <img alt="Native ARM64" src="https://img.shields.io/badge/native-ARM64-30D158">
   <img alt="Built on reG2" src="https://img.shields.io/badge/engine-reG2-FF9F0A">
   <img alt="OpenGL ES renderer" src="https://img.shields.io/badge/renderer-OpenGL%20ES-5E5CE6">
+  <img alt="Experimental" src="https://img.shields.io/badge/status-experimental-FFD60A">
   <img alt="Tested on iPad Pro M2" src="https://img.shields.io/badge/iPad%20Pro%20M2-gameplay%20tested-30D158">
   <img alt="Game data not included" src="https://img.shields.io/badge/game%20data-not%20included-FF453A">
+  <a href="https://github.com/chrissotraidis/padmint"><img alt="Build TheftPad with PadMint" src="https://img.shields.io/badge/PadMint-build%20your%20own-3EB489"></a>
   <a href="https://discord.gg/xwHfUD2bxW"><img alt="Join the community on Discord" src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white"></a>
 </p>
 
@@ -22,8 +28,9 @@
 
 **Grand Theft Auto 2 on iPhone and iPad, running natively.** TheftPad brings
 touch controls, controller support and the ••• menu of MeleePad and SunPad to
-GTA2. You build it on your Mac and import your own copy of the PC game on the
-device.
+GTA2. Build your personal copy on your Apple Silicon Mac with
+[PadMint](https://github.com/chrissotraidis/padmint) or from source, then import
+your own copy of the PC game on the device.
 
 ![TheftPad's touch controls on iPad: the move stick and weapon pill on the left, the green fire button, red jump button, car and horn buttons, next-weapon and pause pills on the right, and the ••• menu button in the corner](docs/readme/theftpad-on-foot-ipad.jpg)
 
@@ -65,15 +72,33 @@ integration. See [credits](#credits).
 
 ## Get TheftPad
 
-TheftPad is private and has no download. You build it on an Apple Silicon Mac
-with full Xcode and Homebrew, then install it on your own iPhone or iPad. Once,
-in Terminal:
+TheftPad publishes its source code and [PadMint](https://github.com/chrissotraidis/padmint)
+build recipe, not prebuilt IPAs. Because compiled builds include the unlicensed
+`gta2_re` decompiled game code, you build your own personal copy on an Apple
+Silicon Mac and keep that IPA for yourself (**never share or upload it**).
+
+You need an Apple Silicon Mac with full Xcode (and its iOS platform),
+[Homebrew](https://brew.sh), about 5 GB of free space, and an iPhone or iPad on
+iOS/iPadOS 16 or later with Developer Mode on. Once, in Terminal:
 
 ```sh
 brew install cmake ninja xcodegen
 ```
 
-Then, from the repository:
+### Build with PadMint (easiest)
+
+1. Download [PadMint](https://github.com/chrissotraidis/padmint/releases/latest),
+   unzip it and double-click `PadMint.command`.
+2. In the PadMint page that opens in your browser, choose **TheftPad** and click
+   **Make my copy**. PadMint fetches the pinned reG2 sources, applies TheftPad's
+   port patches, builds `reg2.framework` and `TheftPad.app`, audits the IPA and
+   saves it to your Downloads folder.
+3. Install the IPA with AltStore Classic, SideStore or Sideloadly
+   ([`docs/INSTALL_IPA.md`](docs/INSTALL_IPA.md)).
+
+### Build from source
+
+From a checkout of this repository:
 
 ```sh
 ./scripts/bootstrap-dependencies.sh            # reG2 at the pinned revision + TheftPad's patches
@@ -87,21 +112,21 @@ xcrun devicectl device install app --device <udid> \
 `<team-id>` is your Apple development team and `<udid>` comes from
 `xcrun devicectl list devices`.
 
-Before the first install, connect the iPad by cable, trust the Mac, and turn on
-**Settings › Privacy & Security › Developer Mode** (the iPad restarts). A
-build signed with a free Apple ID stops opening after seven days, and a paid
-developer account's build lasts a year. Install again to renew it. Saves stay.
-
-**Unsigned IPA:** run `./scripts/ios-build-app.sh device Release`, then
-`./scripts/package-ios.sh`, and install the IPA with AltStore, SideStore,
-Sideloadly or another tool that re-signs it
+**Unsigned IPA from source:** run `./scripts/ios-build-app.sh device Release`,
+then `./scripts/package-ios.sh`, and install the IPA with AltStore Classic,
+SideStore, Sideloadly or another tool that re-signs it
 ([`docs/INSTALL_IPA.md`](docs/INSTALL_IPA.md)).
+
+### Developer Mode, signing and updates
+
+Before the first install, connect your iPhone or iPad by cable, trust the Mac,
+and turn on **Settings › Privacy & Security › Developer Mode** (the device
+restarts). A build signed with a free Apple ID stops opening after seven days,
+and a paid developer account's build lasts a year. Install again to renew it.
+Saves stay.
 
 **Updating:** install over your existing TheftPad with the same signing team.
 Saves, settings and touch layouts carry over.
-
-PadMint can also build a personal IPA from this private checkout. See the
-[local PadMint instructions](docs/BUILDING.md#private-padmint-build).
 
 Every build step, the Simulator tests and the macOS reference build are in
 [`docs/BUILDING.md`](docs/BUILDING.md).
@@ -199,7 +224,7 @@ pauses the game while it is open.
 | Saves | SAVE AND QUIT, then load after a relaunch, by touch, in the Simulator | Backup to Files not yet tried on a device |
 | Sound | Music, radio stations and 3D sound load | Not yet heard on a device |
 | Controllers | Apple Game Controller input through SDL, with automatic touch handoff | Physical Xbox gameplay still needs a hands-on check |
-| Distribution | Development-signed build and an audited unsigned IPA | Private. No release, TestFlight or App Store build |
+| Distribution | Public source and PadMint recipe; audited unsigned IPA built locally | No prebuilt IPA download, TestFlight or App Store build |
 
 The Simulator draws OpenGL ES in software. Sustained frame rate, two-thumb
 driving and controller feel still need a hands-on iPad session. Dated evidence is in
@@ -230,9 +255,11 @@ Classics installer, on the device. Nothing is uploaded.
 <details>
 <summary><strong>Can I download an IPA?</strong></summary>
 
-No. The decompiled game code inside every build has no licence, so TheftPad is
-private and its builds aren't distributed. Build it on your Mac for your own
-devices.
+No. The decompiled game code inside every compiled build has no licence, so
+TheftPad publishes its source and PadMint recipe rather than prebuilt IPAs.
+Build your personal copy on an Apple Silicon Mac with
+[PadMint](https://github.com/chrissotraidis/padmint) or from source, and keep it
+for your own devices.
 
 </details>
 
@@ -305,6 +332,6 @@ or Take-Two Interactive. Grand Theft Auto and GTA2 are trademarks of Take-Two
 Interactive. No game data, executable, music, movie or artwork from GTA2 is in
 this repository or any build, and you supply your own copy. TheftPad is
 AGPL-3.0-or-later, as is the reG2 code it builds on ([`LICENSE`](LICENSE)).
-The decompiled game code has no licence, which is why the repository and its
-builds stay private
+The decompiled game code has no licence, which is why TheftPad publishes only
+its source and PadMint recipe and does not distribute compiled builds
 ([`docs/LEGAL_AND_PROVENANCE.md`](docs/LEGAL_AND_PROVENANCE.md)).

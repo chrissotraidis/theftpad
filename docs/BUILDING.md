@@ -61,10 +61,11 @@ minimum OS, bundle identifier, reG2 revision and licence files. Re-sign the
 app and both frameworks with your identity before installing
 ([`INSTALL_IPA.md`](INSTALL_IPA.md)).
 
-### Private PadMint build
+### PadMint build
 
-With PadMint's current main checked out on an Apple Silicon Mac and a clean
-TheftPad checkout, run these commands from PadMint:
+With [PadMint](https://github.com/chrissotraidis/padmint) on an Apple Silicon
+Mac, choose **TheftPad** in the PadMint app and click **Make my copy**. To
+build from a local TheftPad checkout instead:
 
 ```sh
 game_checkout=/absolute/path/to/theftpad
@@ -73,35 +74,34 @@ game_checkout=/absolute/path/to/theftpad
   --revision "$(git -C "$game_checkout" rev-parse HEAD)"
 ```
 
-The repository recipe builds and audits the personal IPA. Game data is
-imported after installation. The public catalog and its release player check
-require a catalog entry. TheftPad is private.
+The repository recipe builds and audits your personal unsigned IPA. Game data
+is imported inside TheftPad after installation.
 
-### Rehearse the PadMint player build privately
+### Rehearse a PadMint release check
 
-Run `scripts/prepare-padmint-recipe.sh` to stage the versioned recipe and
-`SHA256SUMS` in a fresh directory under `build/recipes/`. The separate
-catalog candidate lives in `packaging/padmint/theftpad.json`.
+Run `scripts/prepare-padmint-recipe.sh` to stage `TheftPad-v<version>-padmint.json`
+and `SHA256SUMS` in a fresh directory under `build/recipes/`. The reference
+catalog entry is kept in `packaging/padmint/theftpad.json`.
 
-From the TheftPad checkout, use a temporary copy of PadMint's current
-`main` to test the candidate. The player check clones the committed TheftPad
-revision, starts with an empty PadMint home and uses Apple's Python.
+Before tagging a release, test the checkout with PadMint's `scripts/player-check.sh`
+using Apple's `/usr/bin/python3`, a fresh clone of the committed revision, and
+an empty PadMint home:
 
 ```sh
-game_checkout="$PWD"
-padmint_repo=/absolute/path/to/padmint
-git -C "$padmint_repo" fetch origin main
-staging=$(mktemp -d)
-git -C "$padmint_repo" archive FETCH_HEAD | tar -x -C "$staging"
-cp packaging/padmint/theftpad.json "$staging/catalog/"
-"$staging/scripts/player-check.sh" theftpad ios - "$game_checkout"
+/absolute/path/to/padmint/scripts/player-check.sh theftpad ios - "$PWD"
 ```
 
-This tests the proposed catalog entry locally. The public player check uses
-the actual PadMint catalog. See [Legal and provenance](LEGAL_AND_PROVENANCE.md#recipe-only-distribution)
-for the source and binary distribution status.
+After publishing the GitHub release (recipe + `SHA256SUMS` only) and updating
+PadMint's catalog, run the live check without a local checkout:
 
-### Prepare a private source snapshot for review
+```sh
+/absolute/path/to/padmint/scripts/player-check.sh theftpad ios -
+```
+
+See [Legal and provenance](LEGAL_AND_PROVENANCE.md#recipe-only-distribution)
+for source and binary distribution rules.
+
+### Prepare a source snapshot for review
 
 Verify the exported patches against the pinned engine, then archive the
 committed TheftPad tree. The archive includes the app, patches and build

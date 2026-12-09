@@ -64,7 +64,7 @@ OpenGL ES 3.0 "Apple Software Renderer".
 |---|---|
 | `reg2.framework`, `SDL3.framework` for arm64 iOS 16 | Pass (`vtool`) |
 | Unsigned Release app → `dist/TheftPad-0.1.0-unsigned.ipa`, audit | Pass |
-| Development-signed Debug app (team `VKDH2T9UTF`, wildcard profile), `codesign --verify --deep --strict` | Pass |
+| Development-signed Debug app (local development team, wildcard profile), `codesign --verify --deep --strict` | Pass |
 | Clean clone → `bootstrap-dependencies.sh`, `ios-build-deps.sh all`, `ios-build-engine.sh device`, `ios-build-app.sh device Release`, `package-ios.sh` | Pass (audited IPA; not byte-identical to another build) |
 | Install and play on the iPad Pro 12.9-inch (M2) | Not run: no device connected |
 

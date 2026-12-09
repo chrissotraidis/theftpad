@@ -85,9 +85,9 @@ A regression reopens the goal it breaks.
   grouped by topic (game data, install and signing, controls, saves,
   compatibility, legal). No section repeats another; every claim matches the
   testing ledger.
-- **T8. Handoff build.** A development-signed device build (team
-  `VKDH2T9UTF`) and the audited unsigned IPA are rebuilt from the final
-  commit, `main` is pushed to the private GitHub repository, and
+- **T8. Handoff build.** A development-signed device build (local development
+  team) and the audited unsigned IPA are rebuilt from the final
+  commit, `main` is pushed to the GitHub repository, and
   `docs/TESTING.md` holds a short hands-on checklist for the owner's iPad:
   install, import, the three-dot menu, the touch layout on foot and driving,
   the aim stick toggle, saves, a controller, background and return.
@@ -111,7 +111,7 @@ A regression reopens the goal it breaks.
 - Game frames from tests stay in the ignored `build/` folder; images committed
   to the repository show TheftPad's own interface without game artwork.
 - No proprietary GTA2 file enters the repository or a build.
-- Keep the repository private. Push only `main`.
+- Keep compiled IPAs personal and unpublished. Push only `main`.
 - Simulator results prove layout and function. Feel, speed and simultaneous
   touches are the owner's iPad test (T8 checklist).
 - The goal is done when T0–T8 hold. Then stop and hand over for the iPad test.

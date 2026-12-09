@@ -40,9 +40,11 @@ touched by an import or a removal.
 <details>
 <summary>Can I download an IPA?</summary>
 
-No. The decompiled game code inside every build has no licence, so TheftPad is
-private and its builds are not distributed. Build it on your Mac for your own
-devices.
+No. The decompiled game code inside every compiled build has no licence, so
+TheftPad publishes its source and PadMint build recipe rather than prebuilt
+IPAs. Build your personal copy on an Apple Silicon Mac with
+[PadMint](https://github.com/chrissotraidis/padmint) or from source, and keep it
+for your own devices.
 
 </details>
 
@@ -78,10 +80,10 @@ with a roof gun.
 <details>
 <summary>How do I drive?</summary>
 
-Walk to a car and press the green car button. The accelerator slider and brake
-appear; steer with the move stick. Touch the slider further right for more
-throttle. The grey button becomes the handbrake and the green one gets you
-out.
+Walk to a car and press the car button (light grey). The accelerator slider and
+purple brake appear; steer with the move stick. Touch the slider further right
+for more throttle. The red button becomes the handbrake and the car button
+becomes a walking figure to get you out.
 
 </details>
 
@@ -147,8 +149,8 @@ No. reG2's network game is compiled in but untested on iOS.
 <summary>Is this legal?</summary>
 
 TheftPad contains no game data; you import your own copy. The decompiled game
-code it builds on has no licence, which is why the project is private and its
-builds are not shared. Details are in
-[`LEGAL_AND_PROVENANCE.md`](LEGAL_AND_PROVENANCE.md).
+code it builds on has no licence, which is why TheftPad publishes only its
+source and PadMint recipe and does not distribute compiled builds. Details are
+in [`LEGAL_AND_PROVENANCE.md`](LEGAL_AND_PROVENANCE.md).
 
 </details>

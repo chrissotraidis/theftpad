@@ -17,7 +17,7 @@ The state a later session resumes from. Keep it short and current.
 | Upstream and sources | `scripts/bootstrap-dependencies.sh` | works |
 | iOS libraries | `scripts/ios-build-deps.sh [device\|simulator]` | both built |
 | Engine | `scripts/ios-build-engine.sh [device\|simulator]` | both built |
-| App | `scripts/ios-build-app.sh [device\|simulator] [Debug\|Release]` | Simulator Debug, device Release (unsigned), device Debug (signed, team `VKDH2T9UTF`) |
+| App | `scripts/ios-build-app.sh [device\|simulator] [Debug\|Release]` | Simulator Debug, device Release (unsigned), device Debug (signed with local development team) |
 | IPA | `scripts/package-ios.sh` | `dist/TheftPad-0.1.0-unsigned.ipa`, audit passes |
 | Simulator UI tests | `scripts/ios-uitest.sh [test] [simulator]` | `testFirstLaunchScreen`, `testImportFromTheftPadFolder` (iPhone, empty app), `testMenusAndSettings` (iPad, seeded), `testTouchControlsPlayTheGame` (iPhone, seeded) pass |
 | Clean build | fresh clone, the commands above | passes, audited IPA |

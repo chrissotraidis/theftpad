@@ -32,9 +32,10 @@ their wiring. Do not suggest Figma.
   `scripts/readme-images.sh`.
 - Never download game data to satisfy a test. Never publish signing material,
   credentials or diagnostic logs that contain personal information.
-- The repository and its builds are private, because the decompiled game code
-  has no licence (`docs/LEGAL_AND_PROVENANCE.md`). Do not make it public,
-  publish a release or share an IPA.
+- The repository publishes TheftPad's source code and PadMint build recipe only.
+  Compiled builds contain unlicensed decompiled game code
+  (`docs/LEGAL_AND_PROVENANCE.md`), so never attach or distribute an IPA in a
+  GitHub release, TestFlight or the App Store.
 
 ## Ownership and dependencies
 
